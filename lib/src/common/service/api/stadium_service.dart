@@ -1,9 +1,12 @@
 import 'package:dio/dio.dart';
+import 'package:intl/intl.dart';
+import 'package:logger/logger.dart';
 
 import '../../model/stadium_model.dart';
 import '../../model/substadium_model.dart';
 import '../../model/time_slot_model.dart';
 import '../shared_preference_service.dart';
+import 'api_client.dart';
 
 class StadiumService {
   final Dio dio;
@@ -137,6 +140,7 @@ class StadiumService {
       throw Exception('Error fetching stadium details: $e');
     }
   }
+
   Future<List<Substadiums>> getBronList({required int size}) async {
     try {
       final response = await dio.get('/stadium/bookings', queryParameters: {
@@ -162,7 +166,6 @@ class StadiumService {
     } on DioException catch (e) {
       if (e.response != null) {
         if (e.response?.statusCode == 403) {
-
           return [];
         }
         throw Exception(
@@ -200,6 +203,7 @@ class StadiumService {
       throw Exception("Bronlarni olishda xatolik: ${e.toString()}");
     }
   } //book a stadium
+
   Future bookStadium({
     required int subStadiumId,
     required List<TimeSlot> bookings,
@@ -218,6 +222,42 @@ class StadiumService {
       }
 
       throw Exception('Book xatolik yuz berdi.');
+    }
+  }
+
+  Future<void> sendBookingNotifications({
+    required int stadiumId,
+    required String stadiumName,
+    required String userName,
+    required String phoneNumber,
+    required List<TimeSlot> slots,
+  }) async {
+    final dateFormatter = DateFormat("dd.MM.yyyy");
+    final timeFormatter = DateFormat("HH:mm");
+
+    for (var slot in slots) {
+      if (slot.startTime == null || slot.endTime == null) continue;
+
+      final date = dateFormatter.format(slot.startTime!);
+      final start = timeFormatter.format(slot.startTime!);
+      final end = timeFormatter.format(slot.endTime!);
+
+      // Stadium egalari uchun tushunarliroq message
+      final message = "⏰$start-$end  bron qilindi, $date";
+      try {
+        final pythonApi = ApiClient(baseUrl: "https://python.maydongo.uz");
+        final response = await pythonApi.dio.post(
+          "/tokens/broadcast/owner",
+          data: {
+            "stadiumId": stadiumId,
+            "title": "Yangi bron!",
+            "body": message,
+          },
+        );
+        Logger().e(response.data);
+      } catch (e) {
+        print("❌ Notification yuborishda xato: $e");
+      }
     }
   }
 }

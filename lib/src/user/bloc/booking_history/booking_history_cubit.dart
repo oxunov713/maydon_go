@@ -1,44 +1,31 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-import '../../../common/service/booking_service.dart';
+import 'package:logger/logger.dart';
+import 'package:maydon_go/src/common/service/api/api_client.dart';
+import 'package:maydon_go/src/common/service/api/user_service.dart';
+import '../../../common/model/main_model.dart';
+import '../../../common/model/time_slot_model.dart';
 
 part 'booking_history_state.dart';
 
 class BookingHistoryCubit extends Cubit<BookingHistoryState> {
-  final _bookingService = BookingHistoryService();
+  BookingHistoryCubit() : super(BookingHistoryInitial());
 
-  BookingHistoryCubit() : super(BookingHistoryInitial()) {
-    fetchBookingHistories();
-  }
-
-  Future<void> fetchBookingHistories() async {
+  Future<void> fetchBookings(String status) async {
     emit(BookingHistoryLoading());
     try {
-      final histories = await _bookingService.getAllBookingHistories();
-      emit(BookingHistoryLoaded(histories));
-    } catch (e) {
-      emit(BookingHistoryError('Failed to fetch booking histories: $e'));
-    }
-  }
+      final histories =
+          await UserService(ApiClient().dio).getBookingsByStatus(status);
+      Logger().d(histories.map((e) => e.toJson()).toList());
+      // Profilni alohida olib kelamiz
+      final profile = await UserService(ApiClient().dio).getUser();
+      Logger().d(profile);
+      // Har bir bron modelga userni qo‘shamiz
+      final enriched =
+          histories.map((bron) => bron.copyWith(user: profile)).toList();
 
-  Future<void> deleteBookingHistory(String key) async {
-    emit(BookingHistoryLoading());
-    try {
-      await _bookingService.deleteBooking(key);
-      final updatedHistories = await _bookingService.getAllBookingHistories();
-      emit(BookingHistoryLoaded(updatedHistories));
+      emit(BookingHistoryLoaded(enriched));
     } catch (e) {
-      emit(BookingHistoryError('Failed to delete booking: $e'));
-    }
-  }
-
-  Future<void> clearAllBookings() async {
-    emit(BookingHistoryLoading());
-    try {
-      await _bookingService.clearAllBookings();
-      emit(BookingHistoryLoaded([]));
-    } catch (e) {
-      emit(BookingHistoryError('Failed to clear bookings: $e'));
+      emit(BookingHistoryError("Failed to fetch $status bookings: $e"));
     }
   }
 }

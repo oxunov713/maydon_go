@@ -34,7 +34,7 @@ class _ClubTeammatesState extends State<ClubTeammates> {
     return Scaffold(
       backgroundColor: AppColors.white2,
       appBar: AppBar(
-        title: Text("Club members"),
+        title: Text(context.lan.clubMembers),
         centerTitle: true,
       ),
       body: Padding(
@@ -52,7 +52,7 @@ class _ClubTeammatesState extends State<ClubTeammates> {
     if (members.isEmpty) {
       return Center(
         child: Text(
-          "Jamoa a'zolari hozircha mavjud emas",
+          context.lan.noMembers,
           style: TextStyle(
             fontSize: 16,
             color: Colors.grey[600],
@@ -69,7 +69,8 @@ class _ClubTeammatesState extends State<ClubTeammates> {
         final initials = _getInitials(member.username);
         final imageUrl = member.userImage;
         final profile = context.read<ProfileCubit>().state as ProfileLoaded;
-        final isCurrentUser = member.userId == profile.user.id; // Current user tekshiruvi
+        final isCurrentUser =
+            member.userId == profile.user.id; // Current user tekshiruvi
 
         return Card(
           elevation: 1,
@@ -77,19 +78,20 @@ class _ClubTeammatesState extends State<ClubTeammates> {
             borderRadius: BorderRadius.circular(12),
           ),
           child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             leading: CircleAvatar(
               radius: 24,
               backgroundColor: AppColors.green.withOpacity(0.2),
               backgroundImage: imageUrl != null ? NetworkImage(imageUrl) : null,
               child: imageUrl == null
                   ? Text(
-                initials,
-                style: const TextStyle(
-                  color: AppColors.green,
-                  fontWeight: FontWeight.bold,
-                ),
-              )
+                      initials,
+                      style: const TextStyle(
+                        color: AppColors.green,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    )
                   : null,
             ),
             title: Text(
@@ -100,9 +102,9 @@ class _ClubTeammatesState extends State<ClubTeammates> {
             trailing: isCurrentUser
                 ? Text("You")
                 : IconButton(
-              icon: const Icon(Icons.remove_circle, color: AppColors.red),
-              onPressed: () => _showRemoveConfirmation(context, member),
-            ),
+                    icon: const Icon(Icons.remove_circle, color: AppColors.red),
+                    onPressed: () => _showRemoveConfirmation(context, member),
+                  ),
           ),
         );
       },
@@ -121,14 +123,14 @@ class _ClubTeammatesState extends State<ClubTeammates> {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text("A'zoni o'chirish"),
+        title: Text(context.lan.removeMember),
         content: Text(
-          "Haqiqatan ham ${member.username} jamoangizdan o'chirmoqchimisiz?",
+          context.lan.removeConfirm(member.username),
         ),
         actions: [
           TextButton(
             onPressed: () => dialogContext.pop(), // ✅ GoRouter usuli
-            child: const Text("Bekor qilish"),
+            child: Text(context.lan.cancel),
           ),
           TextButton(
             onPressed: () async {
@@ -141,8 +143,8 @@ class _ClubTeammatesState extends State<ClubTeammates> {
                 dialogContext.pop(); // ✅ Dialogni yopish
               }
             },
-            child: const Text(
-              "O'chirish",
+            child: Text(
+              context.lan.delete,
               style: TextStyle(color: Colors.red),
             ),
           ),

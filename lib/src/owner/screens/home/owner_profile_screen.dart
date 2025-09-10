@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:logger/logger.dart';
 import 'package:maydon_go/src/common/service/api/api_client.dart';
 import 'package:maydon_go/src/common/service/api/api_image_service.dart';
+import 'package:maydon_go/src/common/tools/language_extension.dart';
 import 'package:maydon_go/src/user/bloc/booking_cubit/booking_cubit.dart';
 import 'package:maydon_go/src/user/bloc/booking_cubit/booking_state.dart';
 import '../../../common/l10n/app_localizations.dart';
@@ -15,6 +16,7 @@ import '../../../common/style/app_colors.dart';
 import '../../../common/style/app_icons.dart';
 import '../../../user/bloc/profile_cubit/profile_cubit.dart';
 import '../../../user/bloc/profile_cubit/profile_state.dart';
+import '../../../user/ui/home/profile_screen/profile_screen.dart';
 import '../../bloc/add_stadium/add_stadium_cubit.dart';
 import '../../bloc/add_stadium/add_stadium_state.dart';
 
@@ -48,7 +50,7 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen> {
           child: RefreshIndicator(
             onRefresh: () => context.read<ProfileCubit>().loadUserData(),
             child: Column(
-              spacing: 10,
+              spacing: 15,
               children: [
                 BlocBuilder<ProfileCubit, ProfileState>(
                   builder: (context, state) {
@@ -105,13 +107,14 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen> {
                                       style: TextStyle(fontSize: height * 0.03),
                                     ),
                                   ),
-                                  Text(
-                                    "${DateFormat('d').format(state.user.subscriptionModel?.timeSlot?.startTime ?? DateTime.now())}/${state.user.subscriptionModel?.durationInDays} kun",
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: height * 0.03,
-                                    ),
-                                  ),
+                                  // Text(
+                                  //   // "${DateFormat('d').format(state.user.subscriptionModel?.timeSlot?.startTime ?? DateTime.now())}/${state.user.subscriptionModel?.durationInDays} kun",
+                                  //   '∞',
+                                  //   style: TextStyle(
+                                  //     fontWeight: FontWeight.bold,
+                                  //     fontSize: height * 0.06,
+                                  //   ),
+                                  // ),
                                 ],
                               ),
                             ],
@@ -132,12 +135,6 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen> {
                   },
                   isActive: false,
                 ),
-                _listTile(
-                  icon: AppIcons.stadionsIcon,
-                  title: l10n.subscription,
-                  isActive: false,
-                  onTap: () => context.pushNamed(AppRoutes.ownerSubs),
-                ),
                 BlocBuilder<AddStadiumCubit, AddStadiumState>(
                   builder: (context, state) {
                     if (state.substadiums.isNotEmpty) {
@@ -154,9 +151,16 @@ class _OwnerProfileScreenState extends State<OwnerProfileScreen> {
                 ),
                 _listTile(
                   icon: AppIcons.faqIcon,
-                  title: "Biz bilan bog'lanish",
+                  title: context.lan.contact,
                   isActive: false,
                   onTap: () => context.pushNamed(AppRoutes.about),
+                ),
+                _listTile(
+                  isSvg: false,
+                  icons: Icons.logout,
+                  title: context.lan.logout,
+                  isActive: false,
+                  onTap: () => showLogoutDialog(context),
                 ),
               ],
             ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:maydon_go/src/common/router/app_routes.dart';
+import 'package:maydon_go/src/common/tools/language_extension.dart';
 import 'package:maydon_go/src/user/bloc/my_club_cubit/my_club_cubit.dart';
 
 import '../tools/position_enum.dart';
@@ -42,7 +43,7 @@ Future<Map<String, dynamic>?> showCreateClubDialog(BuildContext context) async {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Create New Club',
+                        context.lan.createNewClub,
                         style:
                             Theme.of(context).textTheme.headlineSmall?.copyWith(
                                   fontWeight: FontWeight.bold,
@@ -63,7 +64,7 @@ Future<Map<String, dynamic>?> showCreateClubDialog(BuildContext context) async {
                   TextFormField(
                     controller: nameController,
                     decoration: InputDecoration(
-                      labelText: 'Club Name',
+                      labelText: context.lan.clubName,
                       labelStyle: TextStyle(color: Colors.grey[700]),
                       prefixIcon: Icon(Icons.group, color: Colors.green[600]),
                       filled: true,
@@ -94,7 +95,7 @@ Future<Map<String, dynamic>?> showCreateClubDialog(BuildContext context) async {
                   // Position Dropdown
                   DropdownButtonFormField<FootballPosition>(
                     decoration: InputDecoration(
-                      labelText: 'Your Position',
+                      labelText: context.lan.yourPosition,
                       labelStyle: TextStyle(color: Colors.grey[700]),
                       prefixIcon:
                           Icon(Icons.sports_soccer, color: Colors.green[600]),
@@ -179,8 +180,8 @@ Future<Map<String, dynamic>?> showCreateClubDialog(BuildContext context) async {
                                     color: Colors.white,
                                   ),
                                 )
-                              : const Text(
-                                  'CREATE CLUB',
+                              : Text(
+                                  context.lan.createClub,
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 16,

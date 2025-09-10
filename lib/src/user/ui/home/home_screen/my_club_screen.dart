@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dotted_border/dotted_border.dart';
@@ -6,20 +7,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:logger/logger.dart';
-import 'package:maydon_go/src/common/widgets/create_club.dart';
-import 'package:maydon_go/src/user/ui/home/profile_screen/profile_screen.dart';
+import 'package:image_picker/image_picker.dart';
 
+import '../../../../common/model/story_model.dart';
 import '../../../../common/tools/language_extension.dart';
 import '../../../../common/constants/config.dart';
 import '../../../../common/router/app_routes.dart';
 import '../../../../common/style/app_colors.dart';
 import '../../../../common/widgets/club_card.dart';
+import '../../../../common/widgets/create_club.dart';
 import '../../../../common/widgets/custom_coin.dart';
 import '../../../../common/widgets/premium_widget.dart';
 import '../../../../common/widgets/story_avatar.dart';
 import '../../../bloc/my_club_cubit/fab_visibility_cubit.dart';
 import '../../../bloc/my_club_cubit/my_club_cubit.dart';
+import '../../../bloc/story_cubit/story_cubit.dart';
+import 'messages_screen.dart';
+import 'story_preview.dart';
 
 class MyClubScreen extends StatefulWidget {
   const MyClubScreen({super.key});
@@ -64,6 +68,18 @@ class _MyClubScreenState extends State<MyClubScreen> {
       appBar: AppBar(
         title: Text(context.lan.appName),
         automaticallyImplyLeading: false,
+        actions: [
+          IconButton(
+              onPressed: () {
+                showSearch(
+                  context: context,
+                  delegate: UserSearchDelegate(
+                    context.read<MyClubCubit>(),
+                  ),
+                );
+              },
+              icon: Icon(Icons.person_add_alt_rounded))
+        ],
       ),
       floatingActionButton: BlocBuilder<FabVisibilityCubit, bool>(
         builder: (context, isVisible) {
@@ -74,6 +90,7 @@ class _MyClubScreenState extends State<MyClubScreen> {
               duration: const Duration(milliseconds: 300),
               opacity: isVisible ? 1 : 0,
               child: FloatingActionButton(
+                heroTag: "heroTegFAB",
                 backgroundColor: AppColors.green3,
                 onPressed: () {
                   context.pushNamed(AppRoutes.messages);
@@ -95,8 +112,6 @@ class _MyClubScreenState extends State<MyClubScreen> {
           child: BlocBuilder<MyClubCubit, MyClubState>(
             builder: (context, state) {
               if (state is MyClubLoaded) {
-                int maxLength = GoPlusSubscriptionFeatures.friendsLength;
-
                 return CustomScrollView(
                   controller: _scrollController,
                   slivers: [
@@ -108,58 +123,189 @@ class _MyClubScreenState extends State<MyClubScreen> {
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           padding: const EdgeInsets.symmetric(horizontal: 10),
-                          itemCount: state.connections.length < maxLength
-                              ? state.connections.length + 1
-                              : state.connections.length,
+                          itemCount: state.stories.length + 1,
+                          // 1 ta "Your Story" + do'stlar
                           separatorBuilder: (_, __) =>
                               const SizedBox(width: 10),
                           itemBuilder: (context, index) {
-                            // === "Your Story" ===
-                            if (index == 0 &&
-                                state.connections.length < maxLength) {
+                            if (index == 0) {
                               return Column(
                                 children: [
-                                  InkWell(
-                                    onTap: () async {
-                                      showComingSoonDialog(context);
-                                      //await showAddStoryDialog(context);
+                                  GestureDetector(
+                                    onTap: () {
+                                      if (state.myStory.stories.isNotEmpty) {
+                                        context.pushNamed(
+                                          AppRoutes.story,
+                                          extra: {
+                                            "stories": <StoryUserModel>[],
+                                            "index": 0,
+                                            "myStory": state.myStory,
+                                          },
+                                        );
+                                      }
                                     },
                                     child: Stack(
                                       alignment: Alignment.bottomRight,
                                       children: [
-                                        CircleAvatar(
-                                          radius: 35,
-                                          backgroundColor: AppColors.green2,
-                                          backgroundImage:
-                                              (state.user.imageUrl != null &&
-                                                      state.user.imageUrl!
-                                                          .isNotEmpty)
-                                                  ? CachedNetworkImageProvider(
-                                                      state.user.imageUrl!)
-                                                  : null,
-                                          child: (state.user.imageUrl == null ||
-                                                  state.user.imageUrl!.isEmpty)
-                                              ? Text(
-                                                  state.user.fullName!
-                                                          .isNotEmpty
-                                                      ? state.user.fullName![0]
-                                                          .toUpperCase()
-                                                      : '?',
-                                                  style: const TextStyle(
-                                                    fontSize: 24,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: AppColors.white,
-                                                  ),
-                                                )
-                                              : null,
+                                        // Outer circle with conditional color
+                                        buildStoryAvatar(
+                                          hasSeenStory:
+                                              state.myStory.stories.isEmpty,
+                                          imageUrl: state.myStory.imageUrl,
+                                          fullName: state.myStory.fullName,
                                         ),
-                                        CircleAvatar(
-                                          radius: 12,
-                                          backgroundColor: Colors.white,
-                                          child: const Icon(
-                                            Icons.add_circle,
-                                            color: Colors.blueAccent,
-                                            size: 24,
+                                        // Plus button
+                                        Positioned(
+                                          bottom: 0,
+                                          right: 0,
+                                          child: InkWell(
+                                            onTap: () async {
+                                              final picker = ImagePicker();
+                                              showModalBottomSheet(
+                                                context: context,
+                                                backgroundColor: Colors.white,
+                                                shape:
+                                                    const RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.vertical(
+                                                    top: Radius.circular(20),
+                                                  ),
+                                                ),
+                                                builder: (sheetContext) {
+                                                  return Padding(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                        vertical: 20,
+                                                        horizontal: 16),
+                                                    child: Column(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        Container(
+                                                          width: 40,
+                                                          height: 4,
+                                                          decoration:
+                                                              BoxDecoration(
+                                                            color: Colors
+                                                                .grey.shade300,
+                                                            borderRadius:
+                                                                BorderRadius
+                                                                    .circular(
+                                                                        10),
+                                                          ),
+                                                        ),
+                                                        const SizedBox(
+                                                            height: 20),
+                                                        const Text(
+                                                          'Add to Your Story',
+                                                          style: TextStyle(
+                                                            fontSize: 18,
+                                                            fontWeight:
+                                                                FontWeight.w600,
+                                                          ),
+                                                        ),
+                                                        const SizedBox(
+                                                            height: 16),
+                                                        ListTile(
+                                                          leading: const Icon(
+                                                              Icons
+                                                                  .photo_library,
+                                                              color: AppColors
+                                                                  .green),
+                                                          title: const Text(
+                                                              'Pick Image from Gallery'),
+                                                          onTap: () async {
+                                                            final XFile? image =
+                                                                await picker.pickImage(
+                                                                    source: ImageSource
+                                                                        .gallery);
+                                                            if (image != null &&
+                                                                context
+                                                                    .mounted) {
+                                                              context
+                                                                  .read<
+                                                                      StoryCubit>()
+                                                                  .setFile(
+                                                                      File(image
+                                                                          .path),
+                                                                      isVideo:
+                                                                          false);
+                                                              Navigator.pop(
+                                                                  sheetContext);
+                                                              Navigator.push(
+                                                                context,
+                                                                MaterialPageRoute(
+                                                                  builder: (_) =>
+                                                                      const StoryPreviewScreen(),
+                                                                ),
+                                                              );
+                                                            }
+                                                          },
+                                                        ),
+                                                        ListTile(
+                                                          leading: const Icon(
+                                                              Icons.videocam,
+                                                              color: AppColors
+                                                                  .green),
+                                                          title: const Text(
+                                                              'Pick Video from Gallery'),
+                                                          onTap: () async {
+                                                            final XFile? video =
+                                                                await picker.pickVideo(
+                                                                    source: ImageSource
+                                                                        .gallery);
+                                                            if (video != null &&
+                                                                context
+                                                                    .mounted) {
+                                                              context
+                                                                  .read<
+                                                                      StoryCubit>()
+                                                                  .setFile(
+                                                                      File(video
+                                                                          .path),
+                                                                      isVideo:
+                                                                          true);
+                                                              Navigator.pop(
+                                                                  sheetContext);
+                                                              Navigator.push(
+                                                                context,
+                                                                MaterialPageRoute(
+                                                                  builder: (_) =>
+                                                                      const StoryPreviewScreen(),
+                                                                ),
+                                                              );
+                                                            }
+                                                          },
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  );
+                                                },
+                                              );
+                                            },
+                                            child: Container(
+                                              width: 20,
+                                              height: 20,
+                                              decoration: BoxDecoration(
+                                                color: Colors.white,
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: (state.myStory.stories
+                                                          .isNotEmpty)
+                                                      ? AppColors.green
+                                                      : Colors.blueAccent,
+                                                  width: 2,
+                                                ),
+                                              ),
+                                              child: Icon(
+                                                Icons.add,
+                                                size: 16,
+                                                color: (state.myStory.stories
+                                                        .isNotEmpty)
+                                                    ? AppColors.green
+                                                    : Colors.blueAccent,
+                                              ),
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -177,152 +323,33 @@ class _MyClubScreenState extends State<MyClubScreen> {
                                 ],
                               );
                             }
-
                             // === Friend's Stories ===
-                            final friendship = state.connections[index - 1];
-                            final friend = friendship.friend;
+                            final storyUser = state
+                                .stories[index - 1]; // <-- stories dan olamiz
 
                             return GestureDetector(
                               onTap: () {
-                                List<String> mediaUrls = [
-                                  "https://static.dw.com/image/52159051_702.jpg",
-                                  "https://i.pinimg.com/736x/10/12/1c/10121c6ec2d43d330c894e58319d5bcf.jpg",
-                                  "https://maydon-go.s3.eu-north-1.amazonaws.com/test_video.mp4",
-                                  "https://www.film.ru/sites/default/files/people/_tmdb/Xx9eyFGi1BeQoROXhdxF2qWOfS.jpg"
-                                ];
-
-                                List<String> mediaTypes = [
-                                  'image', // Image
-                                  'image', // Image
-                                  'video', // Image'
-                                  'image', // Image
-                                ];
-
-                                // context.pushNamed(AppRoutes.story, extra: {
-                                //   "url": mediaUrls,
-                                //   "types": mediaTypes,
-                                //   "user": friend,
-                                //   'chatId': friendship.chatId
-                                // });
-                                showComingSoonDialog(context);
-                              },
-                              onLongPress: () {
-                                showModalBottomSheet(
-                                  context: context,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.vertical(
-                                        top: Radius.circular(20)),
-                                  ),
-                                  backgroundColor: Colors.white,
-                                  builder: (context) {
-                                    return Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 16, vertical: 10),
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Container(
-                                            width: 40,
-                                            height: 4,
-                                            margin: const EdgeInsets.only(
-                                                bottom: 10),
-                                            decoration: BoxDecoration(
-                                              color: Colors.grey[300],
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                            ),
-                                          ),
-                                          ListTile(
-                                            leading: Icon(Icons.visibility),
-                                            title: Text('Hikoyani ko‘rish'),
-                                            onTap: () {
-                                              context.pop();
-                                              List<String> mediaUrls = [
-                                                "https://cdn.marvel.com/content/1x/avengersendgame_lob_crd_05.jpg",
-                                                "https://i.pinimg.com/736x/10/12/1c/10121c6ec2d43d330c894e58319d5bcf.jpg",
-                                                "https://maydon-go.s3.eu-north-1.amazonaws.com/%D0%97%D0%B0%D0%BF%D0%B8%D1%81%D1%8C+%D1%8D%D0%BA%D1%80%D0%B0%D0%BD%D0%B0+%D0%BE%D1%82+21.03.2025+14%3A47%3A19.webm",
-                                              ];
-
-                                              List<String> mediaTypes = [
-                                                'image', // Image
-                                                'image', // Image
-                                                'video', // Image
-                                              ];
-
-                                              context.pushNamed(AppRoutes.story,
-                                                  extra: {
-                                                    "url": mediaUrls,
-                                                    "types": mediaTypes,
-                                                    "user": friend,
-                                                    'chatId': friendship.chatId
-                                                  });
-                                            },
-                                          ),
-                                          ListTile(
-                                            leading: Icon(Icons.person),
-                                            title: Text('Profilga o‘tish'),
-                                            onTap: () {
-                                              context.pop(context);
-                                              context.pushNamed(
-                                                AppRoutes.profileChat,
-                                                extra: {
-                                                  'receivedUser': friend,
-                                                  // UserModel
-                                                  'chatId': friendship.chatId,
-                                                },
-                                              );
-                                            },
-                                          ),
-                                          ListTile(
-                                            leading: Icon(Icons.message),
-                                            title: Text('Xabar yuborish'),
-                                            onTap: () {
-                                              context.pop();
-                                              final user = context
-                                                  .read<MyClubCubit>()
-                                                  .user;
-
-                                              context.pushNamed(
-                                                AppRoutes.chat,
-                                                extra: {
-                                                  'currentUser': user,
-                                                  'receiverUser': friend,
-                                                  "chatId": friendship.chatId,
-                                                },
-                                              );
-                                            },
-                                          ),
-                                          ListTile(
-                                            leading: Icon(Icons.person_remove,
-                                                color: Colors.red),
-                                            title: Text('Do‘stdan chiqarish',
-                                                style: TextStyle(
-                                                    color: Colors.red)),
-                                            onTap: () {
-                                              context.pop();
-                                              context
-                                                  .read<MyClubCubit>()
-                                                  .removeConnection(friend);
-                                            },
-                                          ),
-                                        ],
-                                      ),
-                                    );
+                                context.pushNamed(
+                                  AppRoutes.story,
+                                  extra: {
+                                    "stories": state.stories,
+                                    "index": index - 1,
                                   },
                                 );
                               },
                               child: Column(
                                 children: [
                                   buildStoryAvatar(
-                                    hasSeenStory: false, // <-- Important
-                                    imageUrl: friend.imageUrl,
-                                    fullName: friend.fullName,
+                                    hasSeenStory: false,
+                                    // modeldan kelishi mumkin
+                                    imageUrl: storyUser.imageUrl,
+                                    fullName: storyUser.fullName,
                                   ),
                                   const SizedBox(height: 5),
                                   SizedBox(
                                     width: 70,
                                     child: Text(
-                                      friend.fullName ?? "No Name",
+                                      storyUser.fullName ?? "No Name",
                                       textAlign: TextAlign.center,
                                       style: const TextStyle(
                                         fontSize: 12,
@@ -373,12 +400,12 @@ class _MyClubScreenState extends State<MyClubScreen> {
                                         child: Column(
                                           mainAxisAlignment:
                                               MainAxisAlignment.center,
-                                          children: const [
+                                          children:  [
                                             Icon(Icons.add,
                                                 size: 40, color: Colors.grey),
                                             SizedBox(height: 12),
                                             Text(
-                                              "Sizda hali klublar yo'q\nYangi klub yarating",
+                                              context.lan.noClubsYet,
                                               style: TextStyle(fontSize: 14),
                                               textAlign: TextAlign.center,
                                             ),
@@ -390,7 +417,6 @@ class _MyClubScreenState extends State<MyClubScreen> {
                                 ),
                               )
                             : ListView.separated(
-
                                 scrollDirection: Axis.horizontal,
                                 padding:
                                     const EdgeInsets.symmetric(horizontal: 16),
@@ -440,12 +466,12 @@ class _MyClubScreenState extends State<MyClubScreen> {
                                             child: Column(
                                               mainAxisAlignment:
                                                   MainAxisAlignment.center,
-                                              children: const [
+                                              children: [
                                                 Icon(Icons.add,
                                                     size: 40,
                                                     color: Colors.grey),
                                                 SizedBox(height: 8),
-                                                Text("Create Club",
+                                                Text(context.lan.createClub,
                                                     style: TextStyle(
                                                         fontSize: 12)),
                                               ],
@@ -525,7 +551,10 @@ class _MyClubScreenState extends State<MyClubScreen> {
                   ],
                 );
               } else if (state is MyClubLoading) {
-                return const Center(child: CircularProgressIndicator(color: AppColors.green,));
+                return const Center(
+                    child: CircularProgressIndicator(
+                  color: AppColors.green,
+                ));
               } else if (state is MyClubError) {
                 return ListView(
                     padding: EdgeInsets.only(top: 250),

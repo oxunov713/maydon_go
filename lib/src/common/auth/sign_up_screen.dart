@@ -152,42 +152,40 @@ class _SignUpScreenState extends State<SignUpScreen> {
           );
         }
       },
-      child: SafeArea(
-        child: Scaffold(
-          appBar: AppBar(
-            backgroundColor: AppColors.white,
-            leading: const BackButton(color: AppColors.main),
-          ),
-          body: BlocBuilder<AuthCubit, AuthState>(
-            builder: (context, state) {
-              if (state is AuthLoading) {
-                return const Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      CircularProgressIndicator(color: AppColors.green),
-                      SizedBox(height: 16),
-                      Text(
-                        'Iltimos, kuting...',
-                        style: TextStyle(
-                          color: AppColors.green,
-                          fontSize: 16,
-                        ),
+      child: Scaffold(
+        appBar: AppBar(
+          backgroundColor: AppColors.white,
+          leading: const BackButton(color: AppColors.main),
+        ),
+        body: BlocBuilder<AuthCubit, AuthState>(
+          builder: (context, state) {
+            if (state is AuthLoading) {
+              return const Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    CircularProgressIndicator(color: AppColors.green),
+                    SizedBox(height: 16),
+                    Text(
+                      'Iltimos, kuting...',
+                      style: TextStyle(
+                        color: AppColors.green,
+                        fontSize: 16,
                       ),
-                    ],
-                  ),
-                );
-              }
-              return _buildForm();
-            },
-          ),
+                    ),
+                  ],
+                ),
+              );
+            }
+            return _buildForm();
+          },
+        ),
 
-          bottomNavigationBar: BottomSignButton(
-            function: _onSignup,
-            text: context.lan.signUp,
-            isdisabledBT: true,
-            isLoading: false,
-          ),
+        bottomNavigationBar: BottomSignButton(
+          function: _onSignup,
+          text: context.lan.signUp,
+          isdisabledBT: true,
+          isLoading: false,
         ),
       ),
     );

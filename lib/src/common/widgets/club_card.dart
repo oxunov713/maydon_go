@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:maydon_go/src/common/model/team_model.dart';
 import 'package:maydon_go/src/user/bloc/my_club_cubit/my_club_cubit.dart';
+import 'package:maydon_go/src/user/ui/home/home_screen/other_user_profile.dart';
 
 import '../router/app_routes.dart';
 import '../style/app_colors.dart';
@@ -410,16 +411,27 @@ class ClubCard extends StatelessWidget {
 
             // Klub logotipi
             Center(
-              child: Container(
-                width: 200,
-                height: 100,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  image: DecorationImage(
-                    fit: BoxFit.cover,
-                    image: imageUrl == null
-                        ? AssetImage(AppIcons.clubImage) as ImageProvider
-                        : CachedNetworkImageProvider(imageUrl!),
+              child: GestureDetector(
+                onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (context) => (imageUrl != null)
+                            ? FullScreenImagePage(imageUrl: imageUrl!)
+                            : FullScreenImagePage(
+                                imageUrl: AppIcons.clubImage,
+                                isAsset: true,
+                              ))),
+                child: Container(
+                  width: 200,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    image: DecorationImage(
+                      fit: BoxFit.cover,
+                      image: imageUrl == null
+                          ? AssetImage(AppIcons.clubImage) as ImageProvider
+                          : CachedNetworkImageProvider(imageUrl!),
+                    ),
                   ),
                 ),
               ),
@@ -482,9 +494,7 @@ class ClubCard extends StatelessWidget {
                                 visibleFriends[i].userImage != null &&
                                         visibleFriends[i].userImage!.isNotEmpty
                                     ? CachedNetworkImageProvider(
-
-                                visibleFriends[i].userImage!
-                                )
+                                            visibleFriends[i].userImage!)
                                         as ImageProvider
                                     : null,
                             child: (visibleFriends[i].userImage == null ||

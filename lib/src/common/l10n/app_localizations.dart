@@ -747,6 +747,318 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Substadium Bookings'**
   String get bookingsTitle;
+
+  /// No description provided for @noMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'You don’t have any messages yet.'**
+  String get noMessages;
+
+  /// No description provided for @changeWallpaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Wallpaper'**
+  String get changeWallpaper;
+
+  /// No description provided for @removeFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Friend'**
+  String get removeFriend;
+
+  /// No description provided for @historyClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear History'**
+  String get historyClear;
+
+  /// No description provided for @lastSeenRecently.
+  ///
+  /// In en, this message translates to:
+  /// **'last seen recently'**
+  String get lastSeenRecently;
+
+  /// No description provided for @leaveClubQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you want to leave the club?'**
+  String get leaveClubQuestion;
+
+  /// No description provided for @leaveClubWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This action cannot be undone.'**
+  String get leaveClubWarning;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @leave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get leave;
+
+  /// No description provided for @selectPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Select player for {position}'**
+  String selectPlayer(Object position);
+
+  /// No description provided for @errorText.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {errorMessage}'**
+  String errorText(Object errorMessage);
+
+  /// No description provided for @noFriendsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'No friends left to add to the team'**
+  String get noFriendsLeft;
+
+  /// No description provided for @clubMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Club members'**
+  String get clubMembers;
+
+  /// No description provided for @noMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'No members available yet'**
+  String get noMembers;
+
+  /// No description provided for @you.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get you;
+
+  /// No description provided for @removeMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove member'**
+  String get removeMember;
+
+  /// No description provided for @removeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to remove {username} from your team?'**
+  String removeConfirm(Object username);
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @createNewClub.
+  ///
+  /// In en, this message translates to:
+  /// **'Create New Club'**
+  String get createNewClub;
+
+  /// No description provided for @clubName.
+  ///
+  /// In en, this message translates to:
+  /// **'Club Name'**
+  String get clubName;
+
+  /// No description provided for @pleaseEnterClubName.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter club name'**
+  String get pleaseEnterClubName;
+
+  /// No description provided for @nameTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Name too short (min 3 chars)'**
+  String get nameTooShort;
+
+  /// No description provided for @yourPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Position'**
+  String get yourPosition;
+
+  /// No description provided for @selectYourPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Select your position'**
+  String get selectYourPosition;
+
+  /// No description provided for @createClub.
+  ///
+  /// In en, this message translates to:
+  /// **'CREATE CLUB'**
+  String get createClub;
+
+  /// No description provided for @noClubsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have any clubs yet\nCreate a new club'**
+  String get noClubsYet;
+
+  /// No description provided for @bookings.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookings'**
+  String get bookings;
+
+  /// No description provided for @history.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get history;
+
+  /// No description provided for @tournament.
+  ///
+  /// In en, this message translates to:
+  /// **'Tournaments'**
+  String get tournament;
+
+  /// No description provided for @quizzes.
+  ///
+  /// In en, this message translates to:
+  /// **'Quizzes'**
+  String get quizzes;
+
+  /// No description provided for @donation.
+  ///
+  /// In en, this message translates to:
+  /// **'Donation'**
+  String get donation;
+
+  /// No description provided for @findTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a team for the game'**
+  String get findTeam;
+
+  /// No description provided for @contact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get contact;
+
+  /// No description provided for @logout.
+  ///
+  /// In en, this message translates to:
+  /// **'Logout'**
+  String get logout;
+
+  /// No description provided for @logoutConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Logout Confirmation'**
+  String get logoutConfirmation;
+
+  /// No description provided for @logoutQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to logout from your account?'**
+  String get logoutQuestion;
+
+  /// No description provided for @logoutBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Logout'**
+  String get logoutBtn;
+
+  /// No description provided for @comingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming Soon'**
+  String get comingSoon;
+
+  /// No description provided for @comingSoonDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'This feature will be available soon.'**
+  String get comingSoonDescription;
+
+  /// No description provided for @ok.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get ok;
+
+  /// No description provided for @supportUs.
+  ///
+  /// In en, this message translates to:
+  /// **'Support Us!'**
+  String get supportUs;
+
+  /// No description provided for @donationHelps.
+  ///
+  /// In en, this message translates to:
+  /// **'Your donation helps us keep going.\nThank you!'**
+  String get donationHelps;
+
+  /// No description provided for @everyLittleHelps.
+  ///
+  /// In en, this message translates to:
+  /// **'Every little bit helps. Thank you!'**
+  String get everyLittleHelps;
+
+  /// No description provided for @cardType.
+  ///
+  /// In en, this message translates to:
+  /// **'Card type: {type}'**
+  String cardType(Object type);
+
+  /// No description provided for @aboutAppTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Us'**
+  String get aboutAppTitle;
+
+  /// No description provided for @rateUs.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate Us'**
+  String get rateUs;
+
+  /// No description provided for @appVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'App version {version}'**
+  String appVersion(Object version);
+
+  /// No description provided for @bronLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You have exceeded the limit!'**
+  String get bronLimitTitle;
+
+  /// No description provided for @bronLimitDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'You are booking too many stadium slots. If this continues, your account may be temporarily blocked.'**
+  String get bronLimitDescription;
+
+  /// No description provided for @bronLimitButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get bronLimitButton;
+
+  /// No description provided for @successTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking Successful!'**
+  String get successTitle;
+
+  /// No description provided for @successMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You have successfully booked the stadium.\nGood luck in the game! ⚽'**
+  String get successMessage;
 }
 
 class _AppLocalizationsDelegate

@@ -459,14 +459,16 @@ class _QuizResultScreen extends StatelessWidget {
             ),
             const SizedBox(height: 40),
             ElevatedButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () {
+                Navigator.pop(context);
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.blue,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
               ),
               child: const Text(
-                "Back to Quizzes",
+                "Back to quizzes",
                 style: TextStyle(fontSize: 18, color: Colors.white),
               ),
             ),

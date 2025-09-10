@@ -3,10 +3,12 @@ import 'dart:io';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:logger/logger.dart';
 import 'package:maydon_go/src/common/model/team_model.dart';
 import '../../../common/model/friend_model.dart';
 import '../../../common/model/main_model.dart';
 import '../../../common/model/points_model.dart';
+import '../../../common/model/story_model.dart';
 import '../../../common/service/api/api_client.dart';
 import '../../../common/service/api/club_service.dart';
 import '../../../common/service/api/common_service.dart';
@@ -24,6 +26,8 @@ class MyClubCubit extends Cubit<MyClubState> {
   List<Friendship> connections = [];
   List<UserPoints> _liderBoard = [];
   List<ClubModel> _clubs = [];
+  List<StoryUserModel> userStories = [];
+  late StoryUserModel userStory;
 
   Timer? _debounce;
   int limit = 10;
@@ -34,11 +38,27 @@ class MyClubCubit extends Cubit<MyClubState> {
     emit(MyClubLoading());
     try {
       final results = await Future.wait([
-        apiService.getAllUsers(),
-        apiService.getFriends(),
-        CommonService(ApiClient().dio).getLiderBoard(limit: limit),
-        clubService.getClubs(),
-        apiService.getUser(),
+        apiService.getAllUsers().catchError((e) {
+          throw Exception("❌ getAllUsers failed: $e");
+        }),
+        apiService.getFriends().catchError((e) {
+          throw Exception("❌ getFriends failed: $e");
+        }),
+        CommonService(ApiClient().dio).getLiderBoard(limit: limit).catchError((e) {
+          throw Exception("❌ getLiderBoard failed: $e");
+        }),
+        clubService.getClubs().catchError((e) {
+          throw Exception("❌ getClubs failed: $e");
+        }),
+        apiService.getUser().catchError((e) {
+          throw Exception("❌ getUser failed: $e");
+        }),
+        apiService.getUserWithStories().catchError((e) {
+          throw Exception("❌ getUserWithStories failed: $e");
+        }),
+        apiService.getCurrentUserStory().catchError((e) {
+          throw Exception("❌ getCurrentUserStory failed: $e");
+        }),
       ]);
 
       allUsers = List<UserModel>.from(results[0] as List);
@@ -46,17 +66,24 @@ class MyClubCubit extends Cubit<MyClubState> {
       _liderBoard = List<UserPoints>.from(results[2] as List);
       _clubs = List<ClubModel>.from(results[3] as List);
       user = results[4] as UserModel;
+      userStories = List<StoryUserModel>.from(results[5] as List);
+      userStory = results[6] as StoryUserModel;
+
       emit(MyClubLoaded(
         user: user,
         clubs: _clubs,
         liderBoard: _liderBoard,
         connections: connections,
         searchResults: allUsers,
+        stories: userStories,
+        myStory: userStory,
       ));
     } catch (e) {
+      Logger().e(e.toString());
       emit(MyClubError("❌ Xatolik: ${e.toString()}"));
     }
   }
+
 
   Future<void> addConnection(UserModel friend) async {
     if (!isConnected(friend.id!)) {
@@ -79,6 +106,8 @@ class MyClubCubit extends Cubit<MyClubState> {
             liderBoard: _liderBoard,
             connections: updatedConnections,
             searchResults: allUsers,
+            stories: userStories,
+            myStory: userStory,
           ));
         }
       } catch (e) {
@@ -104,6 +133,8 @@ class MyClubCubit extends Cubit<MyClubState> {
           liderBoard: _liderBoard,
           connections: updatedConnections,
           searchResults: allUsers,
+          stories: userStories,
+          myStory: userStory,
         ));
       } catch (e) {
         emit(MyClubError("Do'stni o'chirishda xatolik: ${e.toString()}"));
@@ -136,6 +167,8 @@ class MyClubCubit extends Cubit<MyClubState> {
           liderBoard: _liderBoard,
           connections: List.from(connections),
           searchResults: List.from(allUsers),
+          stories: userStories,
+          myStory: userStory,
         ));
         return;
       }
@@ -149,6 +182,8 @@ class MyClubCubit extends Cubit<MyClubState> {
             liderBoard: _liderBoard,
             connections: List.from(connections),
             searchResults: [],
+            stories: userStories,
+            myStory: userStory,
           ));
           return;
         }
@@ -161,6 +196,8 @@ class MyClubCubit extends Cubit<MyClubState> {
           liderBoard: _liderBoard,
           connections: List.from(connections),
           searchResults: results,
+          stories: userStories,
+          myStory: userStory,
         ));
       } catch (e) {
         emit(MyClubError("Qidiruvda xatolik: ${e.toString()}"));
@@ -168,7 +205,7 @@ class MyClubCubit extends Cubit<MyClubState> {
     });
   }
 
-  // ------[Club]-----
+// ------[Club]-----
   Future<void> createClub(String name, String position) async {
     emit(MyClubLoading());
     try {
@@ -180,7 +217,9 @@ class MyClubCubit extends Cubit<MyClubState> {
             liderBoard: _liderBoard,
             connections: connections,
             searchResults: allUsers,
-            clubs: newClubs),
+            clubs: newClubs,
+            myStory: userStory,
+            stories: userStories),
       );
     } catch (e) {
       emit(MyClubError("Klub yaratishda xatolik: ${e.toString()}"));
@@ -198,7 +237,9 @@ class MyClubCubit extends Cubit<MyClubState> {
             liderBoard: _liderBoard,
             connections: connections,
             searchResults: allUsers,
-            clubs: newClubs),
+            clubs: newClubs,
+            myStory: userStory,
+            stories: userStories),
       );
     } catch (e) {
       throw Exception("Klub o'chirishda xatolik: ${e.toString()}");
@@ -216,7 +257,9 @@ class MyClubCubit extends Cubit<MyClubState> {
             liderBoard: _liderBoard,
             connections: connections,
             searchResults: allUsers,
-            clubs: newClubs),
+            clubs: newClubs,
+            myStory: userStory,
+            stories: userStories),
       );
     } catch (e) {
       throw Exception("update club error: ${e.toString()}");
@@ -235,7 +278,9 @@ class MyClubCubit extends Cubit<MyClubState> {
             liderBoard: _liderBoard,
             connections: connections,
             searchResults: allUsers,
-            clubs: newClubs),
+            clubs: newClubs,
+            myStory: userStory,
+            stories: userStories),
       );
     } catch (e) {}
   }
@@ -265,6 +310,8 @@ class MyClubCubit extends Cubit<MyClubState> {
           connections: connections,
           searchResults: allUsers,
           clubs: updatedClubs,
+          stories: userStories,
+          myStory: userStory,
         ),
       );
     } catch (e) {

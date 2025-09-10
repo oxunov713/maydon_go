@@ -1,19 +1,17 @@
 part of 'booking_history_cubit.dart';
 
-abstract class BookingHistoryState {}
+sealed class BookingHistoryState {}
 
 class BookingHistoryInitial extends BookingHistoryState {}
 
 class BookingHistoryLoading extends BookingHistoryState {}
 
 class BookingHistoryLoaded extends BookingHistoryState {
-  final List<Map<String, dynamic>> bookingHistories;
-
-  BookingHistoryLoaded(this.bookingHistories);
+  final List<BronModel> bookings;
+  BookingHistoryLoaded(this.bookings);
 }
 
 class BookingHistoryError extends BookingHistoryState {
   final String message;
-
   BookingHistoryError(this.message);
 }

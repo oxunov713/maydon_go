@@ -45,12 +45,14 @@ class QuizPack {
   final String name;
   final String? difficultyLevel;
   final List<Quiz> quizzes;
+  final bool isCompleted;
 
   QuizPack({
     required this.id,
     required this.name,
     this.difficultyLevel,
     required this.quizzes,
+    this.isCompleted = false,
   });
 
   factory QuizPack.fromJson(Map<String, dynamic> json) {
@@ -62,6 +64,22 @@ class QuizPack {
               ?.map((quizJson) => Quiz.fromJson(quizJson))
               .toList() ??
           [],
+    );
+  }
+
+  QuizPack copyWith({
+    int? id,
+    String? name,
+    List<Quiz>? quizzes,
+    String? difficultyLevel,
+    bool? isCompleted,
+  }) {
+    return QuizPack(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      quizzes: quizzes ?? this.quizzes,
+      difficultyLevel: difficultyLevel ?? this.difficultyLevel,
+      isCompleted: isCompleted ?? this.isCompleted,
     );
   }
 }

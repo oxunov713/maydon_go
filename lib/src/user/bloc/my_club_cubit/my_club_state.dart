@@ -16,6 +16,8 @@ class MyClubLoaded extends MyClubState {
   final List<Friendship> connections;
   final List<UserModel> searchResults;
   final List<ClubModel> clubs;
+  final List<StoryUserModel> stories;
+  final StoryUserModel myStory;
 
   const MyClubLoaded({
     required this.user,
@@ -23,12 +25,13 @@ class MyClubLoaded extends MyClubState {
     required this.connections,
     required this.searchResults,
     required this.clubs,
-
+    required this.stories,
+    required this.myStory,
   });
 
   @override
   List<Object?> get props =>
-      [user, liderBoard, connections, searchResults, clubs];
+      [user, liderBoard, connections, searchResults, clubs, stories, myStory];
 }
 
 class MyClubError extends MyClubState {

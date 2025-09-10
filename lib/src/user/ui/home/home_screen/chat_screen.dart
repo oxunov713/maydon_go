@@ -11,6 +11,7 @@ import 'package:maydon_go/src/common/model/chat_model.dart';
 import 'package:maydon_go/src/common/model/main_model.dart';
 import 'package:maydon_go/src/common/service/shared_preference_service.dart';
 import 'package:maydon_go/src/common/style/app_icons.dart';
+import 'package:maydon_go/src/common/tools/language_extension.dart';
 import 'package:maydon_go/src/user/bloc/my_club_cubit/my_club_cubit.dart';
 import 'package:maydon_go/src/common/widgets/chat_shimmer.dart';
 import 'package:maydon_go/src/user/bloc/chat_cubit/chat_cubit.dart';
@@ -225,7 +226,8 @@ class _ChatScreenState extends State<ChatScreen> {
         }
 
         if (state.status == ChatStatus.error) {
-          return Center(child: Text('Xatolik: ${state.errorMessage}'));
+          return Center(
+              child: Text(context.lan.errorText(state.errorMessage ?? "")));
         }
 
         return PopScope(
@@ -275,12 +277,12 @@ class _ChatScreenState extends State<ChatScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            otherUser.fullName ?? "No name",
+                            otherUser.fullName ?? context.lan.noName,
                             style: const TextStyle(
                                 fontWeight: FontWeight.bold, fontSize: 16),
                           ),
                           Text(
-                            "last seen recently",
+                            context.lan.lastSeenRecently,
                             style: const TextStyle(
                                 fontSize: 12, color: Colors.white70),
                           ),
@@ -305,7 +307,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     }
                   },
                   itemBuilder: (_) => [
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'wallpaper',
                       child: ListTile(
                         dense: true,
@@ -314,12 +316,12 @@ class _ChatScreenState extends State<ChatScreen> {
                         visualDensity: VisualDensity.compact,
                         leading: Icon(Icons.collections),
                         title: Text(
-                          'Change Wallpaper',
+                          context.lan.changeWallpaper,
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'remove_friend',
                       child: ListTile(
                         dense: true,
@@ -331,14 +333,14 @@ class _ChatScreenState extends State<ChatScreen> {
                           color: AppColors.red,
                         ),
                         title: Text(
-                          'Remove Friend',
+                          context.lan.removeFriend,
                           style: TextStyle(
                               color: AppColors.red,
                               fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'delete_chat',
                       child: ListTile(
                         dense: true,
@@ -350,7 +352,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           color: AppColors.red,
                         ),
                         title: Text(
-                          'History clear',
+                          context.lan.historyClear,
                           style: TextStyle(
                               color: AppColors.red,
                               fontWeight: FontWeight.w600),
@@ -388,9 +390,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                 pinnedMessages:
                                     state.pinnedMessages!.cast<ChatMessage>(),
                                 onClose: () {},
-                                onPinTap: (index) {
-
-                                },
+                                onPinTap: (index) {},
                                 onExpandToggle: () {},
                                 cubit: PinnedMessagesCubit(),
                               ),
@@ -420,7 +420,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       if (state.messages.isEmpty)
                         Center(
                           child: Text(
-                            "Sizda hozircha xabarlar yo'q.",
+                            context.lan.noMessages,
                             style: TextStyle(color: AppColors.white),
                           ),
                         )

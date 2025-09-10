@@ -7,9 +7,9 @@ import '../model/stadium_model.dart';
 final class Config {
   const Config._();
 
-  static const baseUrl = "https://api.maydongo.uz/api";
+  static const baseUrl = "https://java.maydongo.uz/api";
 
-  static const wsServerUrl = 'wss://api.maydongo.uz/api/ws';
+  static const wsServerUrl = 'wss://java.maydongo.uz/api/ws';
 }
 
 final class GoSubscriptionFeatures {

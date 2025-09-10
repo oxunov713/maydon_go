@@ -35,6 +35,7 @@ class App extends StatelessWidget {
             ],
             theme: ThemeData(
               fontFamily: "Gilroy",
+              useMaterial3: true,
               scaffoldBackgroundColor: AppColors.white,
               appBarTheme: const AppBarTheme(
                 backgroundColor: AppColors.green,
@@ -44,6 +45,10 @@ class App extends StatelessWidget {
                   fontSize: 22,
                   fontFamily: "Gilroy",
                 ),
+              ),
+              progressIndicatorTheme: const ProgressIndicatorThemeData(
+                color: AppColors.green,           // progress rangi
+
               ),
               bottomNavigationBarTheme: const BottomNavigationBarThemeData(
                 backgroundColor: AppColors.green,

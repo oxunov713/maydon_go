@@ -7,7 +7,6 @@ import 'package:maydon_go/src/common/service/api/stadium_service.dart';
 import 'package:maydon_go/src/common/service/api/user_service.dart';
 import '../../../common/model/stadium_model.dart';
 import '../../../common/model/time_slot_model.dart';
-import '../../../common/service/booking_service.dart';
 import 'booking_state.dart';
 
 class BookingCubit extends Cubit<BookingState> {
@@ -16,15 +15,11 @@ class BookingCubit extends Cubit<BookingState> {
   double position = 0.0;
   bool confirmed = false;
   final StadiumService _apiService;
-  final BookingHistoryService _bookingHistoryService;
 
   BookingCubit({
     StadiumService? apiService,
-    BookingHistoryService? bookingHistoryService,
     Logger? logger,
   })  : _apiService = apiService ?? StadiumService(ApiClient().dio),
-        _bookingHistoryService =
-            bookingHistoryService ?? BookingHistoryService(),
         super(BookingInitial());
 
   void rateStadium(int stadiumId, int rating) {
@@ -70,8 +65,6 @@ class BookingCubit extends Cubit<BookingState> {
       emit(BookingError("Failed to fetch stadium: $e"));
     }
   }
-
-
 
   void setSelectedField(String fieldName) {
     final currentState = state;
@@ -219,13 +212,15 @@ class BookingCubit extends Cubit<BookingState> {
         bookings: currentState.bookings,
         subStadiumId: subStadiumId,
       );
-
-      await _bookingHistoryService.saveBookingHistory(
+      Logger().i("Yuborilyapti ${currentState.stadium.id!}");
+      await _apiService.sendBookingNotifications(
         stadiumId: currentState.stadium.id!,
         stadiumName: currentState.stadium.name!,
-        bookings: currentState.bookings,
-        stadiumPhoneNumber: currentState.stadium.owner!.phoneNumber!,
+        userName: currentState.user.fullName ?? "Noma’lum",
+        phoneNumber: currentState.stadium.owner?.phoneNumber ?? "-",
+        slots: currentState.bookings,
       );
+      Logger().e("Yuborildi");
 
       await refreshStadium(currentState.stadium.id!);
     } catch (e) {

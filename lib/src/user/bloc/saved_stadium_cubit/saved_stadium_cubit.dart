@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:maydon_go/src/common/service/api/api_client.dart';
 import 'package:maydon_go/src/common/service/api/user_service.dart';
@@ -17,17 +19,14 @@ class SavedStadiumsCubit extends Cubit<SavedStadiumsState> {
   Future<void> loadSavedStadiums() async {
     emit(SavedStadiumsLoading());
     try {
-      final List<StadiumDetail> savedList = await apiService.getFavourites();
+      final savedList = await apiService.getFavourites();
       _savedStadiums.clear();
-
-      for (var stadium in savedList ?? []) {
-        if (stadium.id != null) {
-          _savedStadiums[stadium.id!] = stadium;
-        }
+      for (var stadium in savedList) {
+        if (stadium.id != null) _savedStadiums[stadium.id!] = stadium;
       }
       emit(SavedStadiumsLoaded(savedStadiums: _savedStadiums.values.toList()));
     } catch (e) {
-      emit(SavedStadiumsError('Failed to fetch saved stadiums: $e'));
+      emit(SavedStadiumsError('Failed to fetch saved stadiums'));
     }
   }
 

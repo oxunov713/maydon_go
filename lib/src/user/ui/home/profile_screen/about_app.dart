@@ -3,11 +3,33 @@ import 'package:in_app_review/in_app_review.dart';
 import 'package:maydon_go/src/common/service/app_review_service.dart';
 import 'package:maydon_go/src/common/service/url_launcher_service.dart';
 import 'package:maydon_go/src/common/style/app_icons.dart';
+import 'package:maydon_go/src/common/tools/language_extension.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../../common/style/app_colors.dart';
 
-class AboutApp extends StatelessWidget {
+class AboutApp extends StatefulWidget {
   const AboutApp({super.key});
+
+  @override
+  State<AboutApp> createState() => _AboutAppState();
+}
+
+class _AboutAppState extends State<AboutApp> {
+  String _appVersion = "";
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAppVersion();
+  }
+
+  Future<void> _loadAppVersion() async {
+    final info = await PackageInfo.fromPlatform();
+    setState(() {
+      _appVersion = "${info.version}+${info.buildNumber}";
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -15,7 +37,7 @@ class AboutApp extends StatelessWidget {
     return Scaffold(
       backgroundColor: Color(0xffF2F3F5),
       appBar: AppBar(
-        title: Text("Biz bilan bog'lanish"),
+        title: Text(context.lan.aboutAppTitle),
       ),
       body: Padding(
         padding: const EdgeInsets.all(8.0),
@@ -27,7 +49,7 @@ class AboutApp extends StatelessWidget {
             Column(
               spacing: 10,
               children: [
-                Text("Biz bilan bog'lanish"),
+                Text(context.lan.aboutAppTitle),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -60,7 +82,8 @@ class AboutApp extends StatelessWidget {
                       ),
                     ),
                     GestureDetector(
-                      onTap: () => UrlLauncherService.openInstagram("oxunov_713"),
+                      onTap: () =>
+                          UrlLauncherService.openInstagram("oxunov_713"),
                       child: SizedBox.square(
                         dimension: height * 0.1,
                         child: Image.asset(
@@ -70,7 +93,8 @@ class AboutApp extends StatelessWidget {
                       ),
                     ),
                     GestureDetector(
-                      onTap: () => UrlLauncherService.openTelegram("oxunov_713"),
+                      onTap: () =>
+                          UrlLauncherService.openTelegram("oxunov_713"),
                       child: SizedBox.square(
                         dimension: height * 0.1,
                         child: Image.asset(
@@ -80,7 +104,8 @@ class AboutApp extends StatelessWidget {
                       ),
                     ),
                     GestureDetector(
-                      onTap: () => UrlLauncherService.sendEmail("aoxunov713@gmail.com"),
+                      onTap: () =>
+                          UrlLauncherService.sendEmail("aoxunov713@gmail.com"),
                       child: SizedBox.square(
                         dimension: height * 0.1,
                         child: Image.asset(
@@ -101,7 +126,7 @@ class AboutApp extends StatelessWidget {
                         borderRadius: BorderRadius.circular(15)),
                     child: Center(
                         child: Text(
-                      "Bizni baholang",
+                      context.lan.rateUs,
                       style: TextStyle(
                           color: AppColors.white,
                           fontWeight: FontWeight.bold,
@@ -110,7 +135,7 @@ class AboutApp extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  "Ilova versiyasi 1.0.0.0",
+                  context.lan.appVersion(_appVersion),
                   style: TextStyle(
                       color: AppColors.secondary,
                       fontWeight: FontWeight.bold,

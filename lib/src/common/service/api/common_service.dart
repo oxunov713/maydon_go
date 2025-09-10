@@ -98,7 +98,7 @@ class CommonService {
           .map((json) => UserPoints.fromJson(json as Map<String, dynamic>))
           .toList();
     } on DioException catch (e) {
-      throw Exception("Foydalanuvchilar ma'lumotlarini olishda xatolik!");
+      throw Exception("Liderboard ma'lumotlarini olishda xatolik!");
     }
   }
 

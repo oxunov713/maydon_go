@@ -52,6 +52,7 @@ import '../auth/log_in_screen.dart';
 import '../auth/sign_up_screen.dart';
 import '../model/main_model.dart';
 import '../model/stadium_model.dart';
+import '../model/story_model.dart';
 import '../screens/choose_language_screens.dart';
 import '../../owner/screens/home/owner_subscription.dart';
 import '../screens/role_screen.dart';
@@ -135,16 +136,18 @@ final GoRouter _router = GoRouter(
                               builder: (context, state) {
                                 final extra =
                                     state.extra as Map<String, dynamic>;
-                                final mediaUrls = extra['url'] as List<String>;
-                                final mediaTypes =
-                                    extra['types'] as List<String>;
-                                final user = extra['user'] as UserModel;
-                                final id = extra['chatId'] as int;
+
+                                final stories =
+                                    extra['stories'] as List<StoryUserModel>;
+                                final initialIndex = extra['index'] as int;
+                                final myStory =
+                                    extra['myStory'] as StoryUserModel?;
+
                                 return StoryScreen(
-                                    mediaUrls: mediaUrls,
-                                    mediaTypes: mediaTypes,
-                                    user: user,
-                                    chatId: id);
+                                  storyUsers: stories,
+                                  initialIndex: initialIndex,
+                                  myStory: myStory,
+                                );
                               },
                             ),
                             GoRoute(

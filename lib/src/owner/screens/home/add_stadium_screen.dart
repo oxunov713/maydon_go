@@ -103,7 +103,8 @@ class _AddStadiumForm extends StatelessWidget {
                 label: l10n.stadiumCountLabel,
                 hint: l10n.stadiumCountHint,
                 value: state.count.toString(),
-                onChanged: cubit.updateCount, // O'zgartirish
+                onChanged: cubit.updateCount,
+                // O'zgartirish
                 keyboardType: TextInputType.number,
                 errorText: state.isFormSubmitted && state.count <= 0
                     ? l10n.stadiumCountRequired

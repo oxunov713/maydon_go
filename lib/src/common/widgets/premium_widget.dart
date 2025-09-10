@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:maydon_go/src/common/tools/language_extension.dart';
 
 import '../router/app_routes.dart';
 import '../style/app_colors.dart';
@@ -13,33 +14,45 @@ void showBuyPremiumBottomSheet(BuildContext context) {
     ),
     builder: (BuildContext context) {
       return Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(20.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.lock_outline, size: 40, color: AppColors.blue),
+            const Icon(Icons.warning_amber_rounded,
+                size: 50, color: AppColors.red),
             const SizedBox(height: 16),
-            const Text(
-              'Upgrade to Go +',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold,color: AppColors.main),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'To add more connections, please upgrade your subscription.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey),
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.blue,
+            Text(
+              context.lan.rateUs,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppColors.main,
               ),
-              onPressed: () {
-                context.pop();
-
-                context.pushNamed(AppRoutes.subscription);
-              },
-              child: const Text('Buy Premium',style: TextStyle(color: AppColors.white),),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              context.lan.bronLimitDescription,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.black87, fontSize: 14),
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.red,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                onPressed: () => context.pop(),
+                child:  Text(
+                  context.lan.bronLimitButton,
+                  style: TextStyle(color: AppColors.white, fontSize: 16),
+                ),
+              ),
             ),
           ],
         ),

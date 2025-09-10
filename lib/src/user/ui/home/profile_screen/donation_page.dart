@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/services.dart';
 import 'package:maydon_go/src/common/style/app_colors.dart';
+import 'package:maydon_go/src/common/tools/language_extension.dart';
 
 import '../../../bloc/donation_cubit/donation_cubit.dart';
 import '../../../bloc/donation_cubit/donation_state.dart';
@@ -16,7 +17,8 @@ class DonationPage extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           leading: BackButton(color: Colors.white),
-          title: const Text("Donation", style: TextStyle(color: Colors.white)),
+          title:
+              Text(context.lan.donation, style: TextStyle(color: Colors.white)),
           backgroundColor: AppColors.green,
         ),
         body: Container(
@@ -38,8 +40,8 @@ class DonationPage extends StatelessWidget {
                     return Column(
                       children: [
                         const SizedBox(height: 20),
-                        const Text(
-                          "Support Us!",
+                        Text(
+                          context.lan.supportUs,
                           style: TextStyle(
                             fontSize: 32,
                             fontWeight: FontWeight.bold,
@@ -47,8 +49,8 @@ class DonationPage extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        const Text(
-                          "Your donation helps us keep going.\nThank you!",
+                        Text(
+                          context.lan.donationHelps,
                           textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 16, color: Colors.white70),
                         ),
@@ -56,10 +58,12 @@ class DonationPage extends StatelessWidget {
                         Expanded(
                           child: ListView.separated(
                             itemCount: state.cards.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: 20),
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 20),
                             itemBuilder: (context, index) {
                               final card = state.cards[index];
-                              return _buildDonationCard(context, card.cardNumber, card.cardType);
+                              return _buildDonationCard(
+                                  context, card.cardNumber, card.cardType);
                             },
                           ),
                         ),
@@ -67,7 +71,8 @@ class DonationPage extends StatelessWidget {
                     );
                   } else if (state is DonationError) {
                     return Center(
-                      child: Text(state.message, style: const TextStyle(color: Colors.red)),
+                      child: Text(state.message,
+                          style: const TextStyle(color: Colors.red)),
                     );
                   }
                   return const SizedBox.shrink();
@@ -77,15 +82,16 @@ class DonationPage extends StatelessWidget {
           ),
         ),
         floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-        floatingActionButton: const Text(
-          "Every little bit helps. Thank you!",
+        floatingActionButton: Text(
+          context.lan.everyLittleHelps,
           style: TextStyle(fontSize: 14, color: Colors.white54),
         ),
       ),
     );
   }
 
-  Widget _buildDonationCard(BuildContext context, String cardNumber, String cardHolder) {
+  Widget _buildDonationCard(
+      BuildContext context, String cardNumber, String cardHolder) {
     return Card(
       elevation: 5,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
@@ -109,13 +115,14 @@ class DonationPage extends StatelessWidget {
                 ),
                 IconButton(
                   icon: const Icon(Icons.copy, color: AppColors.green),
-                  onPressed: () => Clipboard.setData(ClipboardData(text: cardNumber)),
+                  onPressed: () =>
+                      Clipboard.setData(ClipboardData(text: cardNumber)),
                 ),
               ],
             ),
             const SizedBox(height: 5),
             Text(
-              "Card type: $cardHolder",
+              context.lan.cardType(cardHolder),
               style: const TextStyle(fontSize: 14, color: Colors.black54),
             ),
           ],

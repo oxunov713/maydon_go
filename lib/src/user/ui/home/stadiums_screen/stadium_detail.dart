@@ -8,11 +8,9 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:logger/logger.dart';
 import 'package:maydon_go/src/common/model/substadium_model.dart';
-import 'package:maydon_go/src/common/router/app_routes.dart';
-import 'package:maydon_go/src/common/service/booking_service.dart';
 import 'package:maydon_go/src/common/service/maps_launch_service.dart';
 import 'package:maydon_go/src/common/service/url_launcher_service.dart';
-import '../../../../common/tools/average_rating_extension.dart';
+import 'package:maydon_go/src/common/tools/language_extension.dart';
 import '../../../../common/tools/price_formatter_extension.dart';
 import '../../../../common/model/stadium_model.dart';
 import '../../../../common/style/app_colors.dart';
@@ -1101,7 +1099,7 @@ void showSuccessModalSheet(BuildContext context) {
     context: context,
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
     ),
     isScrollControlled: true,
     builder: (context) {
@@ -1110,34 +1108,55 @@ void showSuccessModalSheet(BuildContext context) {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.check_circle_outline,
-              color: Colors.green,
-              size: 60,
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.green.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              padding: const EdgeInsets.all(16),
+              child: const Icon(
+                Icons.check_circle,
+                color: Colors.green,
+                size: 70,
+              ),
             ),
-            const SizedBox(height: 16),
-            const Text(
-              'Successfully Booked!',
+            const SizedBox(height: 20),
+             Text(
+              context.lan.successTitle,
               style: TextStyle(
-                fontSize: 22,
+                fontSize: 24,
                 fontWeight: FontWeight.bold,
+                color: Colors.black87,
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'You have successfully booked the stadium.',
+             Text(
+              context.lan.successMessage,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16),
+              style: TextStyle(
+                fontSize: 16,
+                color: Colors.black54,
+              ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 28),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () => context.pop(),
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  backgroundColor: AppColors.green,
+                  elevation: 3,
+                ),
+                onPressed: () => Navigator.pop(context),
                 child: const Text(
-                  'OK',
+                  "OK",
                   style: TextStyle(
-                    color: AppColors.main,
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),

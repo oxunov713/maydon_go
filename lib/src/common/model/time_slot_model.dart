@@ -12,7 +12,7 @@ class TimeSlot {
           ? DateTime.tryParse(json['startTime'])
           : null,
       endTime:
-          json['endTime'] != null ? DateTime.tryParse(json['endTime']) : null,
+      json['endTime'] != null ? DateTime.tryParse(json['endTime']) : null,
     );
   }
 
@@ -26,27 +26,44 @@ class TimeSlot {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is TimeSlot &&
-          runtimeType == other.runtimeType &&
-          startTime == other.startTime &&
-          endTime == other.endTime;
+          other is TimeSlot &&
+              runtimeType == other.runtimeType &&
+              startTime == other.startTime &&
+              endTime == other.endTime;
 
   @override
   int get hashCode => startTime.hashCode ^ endTime.hashCode;
 }
 
+
 class BronModel {
   final int id;
   final TimeSlot timeSlot;
-  final UserModel user;
+  final UserModel? user;
 
-  BronModel({required this.id, required this.timeSlot, required this.user});
+  BronModel({required this.id, required this.timeSlot, this.user});
 
   factory BronModel.fromJson(Map<String, dynamic> json) {
     return BronModel(
       id: json['id'],
       timeSlot: TimeSlot.fromJson(json),
-      user: UserModel.fromJson(json['user']),
+      user: json['user'] != null ? UserModel.fromJson(json['user']) : null,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'timeSlot': timeSlot.toJson(),
+      'user': user?.toJson(),
+    };
+  }
+
+  BronModel copyWith({UserModel? user}) {
+    return BronModel(
+      id: id,
+      timeSlot: timeSlot,
+      user: user ?? this.user,
     );
   }
 }

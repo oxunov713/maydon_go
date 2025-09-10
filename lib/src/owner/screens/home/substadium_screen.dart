@@ -194,10 +194,10 @@ class _SubstadiumBookingsScreenState extends State<SubstadiumScreen> {
                   CircleAvatar(
                     radius: 24,
                     backgroundColor: Colors.grey[200],
-                    backgroundImage: booking.user.imageUrl != null
-                        ? NetworkImage(booking.user.imageUrl!)
+                    backgroundImage: booking.user!.imageUrl != null
+                        ? NetworkImage(booking.user!.imageUrl!)
                         : null,
-                    child: booking.user.imageUrl == null
+                    child: booking.user!.imageUrl == null
                         ? Icon(Icons.person, size: 24, color: Colors.grey[600])
                         : null,
                   ),
@@ -207,7 +207,7 @@ class _SubstadiumBookingsScreenState extends State<SubstadiumScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          booking.user.fullName ?? lan.client,
+                          booking.user!.fullName ?? lan.client,
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 18,
@@ -268,7 +268,7 @@ class _SubstadiumBookingsScreenState extends State<SubstadiumScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: () => _callUser(booking.user.phoneNumber),
+                  onPressed: () => _callUser(booking.user!.phoneNumber),
                   icon: const Icon(Icons.phone),
                   label: Text(lan.call),
                 ),

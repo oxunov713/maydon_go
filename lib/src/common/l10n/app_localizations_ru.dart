@@ -341,4 +341,174 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get bookingsTitle => 'Бронирования стадиона';
+
+  @override
+  String get noMessages => 'У вас пока нет сообщений.';
+
+  @override
+  String get changeWallpaper => 'Сменить фон';
+
+  @override
+  String get removeFriend => 'Удалить из друзей';
+
+  @override
+  String get historyClear => 'Очистить историю';
+
+  @override
+  String get lastSeenRecently => 'был(а) недавно';
+
+  @override
+  String get leaveClubQuestion => 'Вы хотите выйти из клуба?';
+
+  @override
+  String get leaveClubWarning => 'Это действие нельзя отменить.';
+
+  @override
+  String get cancel => 'Отмена';
+
+  @override
+  String get leave => 'Выйти';
+
+  @override
+  String selectPlayer(Object position) {
+    return 'Выберите игрока для $position';
+  }
+
+  @override
+  String errorText(Object errorMessage) {
+    return 'Ошибка: $errorMessage';
+  }
+
+  @override
+  String get noFriendsLeft => 'Нет друзей, которых можно добавить в команду';
+
+  @override
+  String get clubMembers => 'Члены клуба';
+
+  @override
+  String get noMembers => 'Участников пока нет';
+
+  @override
+  String get you => 'Вы';
+
+  @override
+  String get removeMember => 'Удалить участника';
+
+  @override
+  String removeConfirm(Object username) {
+    return 'Вы действительно хотите удалить $username из своей команды?';
+  }
+
+  @override
+  String get delete => 'Удалить';
+
+  @override
+  String get createNewClub => 'Создать новый клуб';
+
+  @override
+  String get clubName => 'Название клуба';
+
+  @override
+  String get pleaseEnterClubName => 'Введите название клуба';
+
+  @override
+  String get nameTooShort => 'Слишком короткое название (мин. 3 символа)';
+
+  @override
+  String get yourPosition => 'Ваша позиция';
+
+  @override
+  String get selectYourPosition => 'Выберите позицию';
+
+  @override
+  String get createClub => 'СОЗДАТЬ КЛУБ';
+
+  @override
+  String get noClubsYet => 'У вас пока нет клубов\nСоздайте новый клуб';
+
+  @override
+  String get bookings => 'Бронирования';
+
+  @override
+  String get history => 'История';
+
+  @override
+  String get tournament => 'Турниры';
+
+  @override
+  String get quizzes => 'Викторины';
+
+  @override
+  String get donation => 'Пожертвование';
+
+  @override
+  String get findTeam => 'Найти команду для игры';
+
+  @override
+  String get contact => 'Связаться';
+
+  @override
+  String get logout => 'Выйти';
+
+  @override
+  String get logoutConfirmation => 'Подтверждение выхода';
+
+  @override
+  String get logoutQuestion => 'Вы действительно хотите выйти из аккаунта?';
+
+  @override
+  String get logoutBtn => 'Выйти';
+
+  @override
+  String get comingSoon => 'Скоро';
+
+  @override
+  String get comingSoonDescription =>
+      'Эта функция будет доступна в ближайшее время.';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String get supportUs => 'Поддержите нас!';
+
+  @override
+  String get donationHelps =>
+      'Ваше пожертвование помогает нам продолжать.\nСпасибо!';
+
+  @override
+  String get everyLittleHelps => 'Каждая помощь важна. Спасибо!';
+
+  @override
+  String cardType(Object type) {
+    return 'Тип карты: $type';
+  }
+
+  @override
+  String get aboutAppTitle => 'Свяжитесь с нами';
+
+  @override
+  String get rateUs => 'Оцените нас';
+
+  @override
+  String appVersion(Object version) {
+    return 'Версия приложения $version';
+  }
+
+  @override
+  String get bronLimitTitle => 'Вы превысили лимит!';
+
+  @override
+  String get bronLimitDescription =>
+      'Вы бронируете слишком много слотов стадиона. Если это продолжится, ваш аккаунт может быть временно заблокирован.';
+
+  @override
+  String get bronLimitButton => 'Понятно';
+
+  @override
+  String get successTitle => 'Бронирование успешно!';
+
+  @override
+  String get successMessage =>
+      'Вы успешно забронировали стадион.\nУдачи в игре! ⚽';
 }

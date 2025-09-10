@@ -340,4 +340,173 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookingsTitle => 'Substadium Bookings';
+
+  @override
+  String get noMessages => 'You don’t have any messages yet.';
+
+  @override
+  String get changeWallpaper => 'Change Wallpaper';
+
+  @override
+  String get removeFriend => 'Remove Friend';
+
+  @override
+  String get historyClear => 'Clear History';
+
+  @override
+  String get lastSeenRecently => 'last seen recently';
+
+  @override
+  String get leaveClubQuestion => 'Do you want to leave the club?';
+
+  @override
+  String get leaveClubWarning => 'This action cannot be undone.';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get leave => 'Leave';
+
+  @override
+  String selectPlayer(Object position) {
+    return 'Select player for $position';
+  }
+
+  @override
+  String errorText(Object errorMessage) {
+    return 'Error: $errorMessage';
+  }
+
+  @override
+  String get noFriendsLeft => 'No friends left to add to the team';
+
+  @override
+  String get clubMembers => 'Club members';
+
+  @override
+  String get noMembers => 'No members available yet';
+
+  @override
+  String get you => 'You';
+
+  @override
+  String get removeMember => 'Remove member';
+
+  @override
+  String removeConfirm(Object username) {
+    return 'Are you sure you want to remove $username from your team?';
+  }
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get createNewClub => 'Create New Club';
+
+  @override
+  String get clubName => 'Club Name';
+
+  @override
+  String get pleaseEnterClubName => 'Please enter club name';
+
+  @override
+  String get nameTooShort => 'Name too short (min 3 chars)';
+
+  @override
+  String get yourPosition => 'Your Position';
+
+  @override
+  String get selectYourPosition => 'Select your position';
+
+  @override
+  String get createClub => 'CREATE CLUB';
+
+  @override
+  String get noClubsYet => 'You don\'t have any clubs yet\nCreate a new club';
+
+  @override
+  String get bookings => 'Bookings';
+
+  @override
+  String get history => 'History';
+
+  @override
+  String get tournament => 'Tournaments';
+
+  @override
+  String get quizzes => 'Quizzes';
+
+  @override
+  String get donation => 'Donation';
+
+  @override
+  String get findTeam => 'Find a team for the game';
+
+  @override
+  String get contact => 'Contact';
+
+  @override
+  String get logout => 'Logout';
+
+  @override
+  String get logoutConfirmation => 'Logout Confirmation';
+
+  @override
+  String get logoutQuestion =>
+      'Are you sure you want to logout from your account?';
+
+  @override
+  String get logoutBtn => 'Logout';
+
+  @override
+  String get comingSoon => 'Coming Soon';
+
+  @override
+  String get comingSoonDescription => 'This feature will be available soon.';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String get supportUs => 'Support Us!';
+
+  @override
+  String get donationHelps => 'Your donation helps us keep going.\nThank you!';
+
+  @override
+  String get everyLittleHelps => 'Every little bit helps. Thank you!';
+
+  @override
+  String cardType(Object type) {
+    return 'Card type: $type';
+  }
+
+  @override
+  String get aboutAppTitle => 'Contact Us';
+
+  @override
+  String get rateUs => 'Rate Us';
+
+  @override
+  String appVersion(Object version) {
+    return 'App version $version';
+  }
+
+  @override
+  String get bronLimitTitle => 'You have exceeded the limit!';
+
+  @override
+  String get bronLimitDescription =>
+      'You are booking too many stadium slots. If this continues, your account may be temporarily blocked.';
+
+  @override
+  String get bronLimitButton => 'Got it';
+
+  @override
+  String get successTitle => 'Booking Successful!';
+
+  @override
+  String get successMessage =>
+      'You have successfully booked the stadium.\nGood luck in the game! ⚽';
 }

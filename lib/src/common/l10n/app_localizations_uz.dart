@@ -341,4 +341,173 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get bookingsTitle => 'Maydon bronlari';
+
+  @override
+  String get noMessages => 'Sizda hozircha xabarlar yo\'q.';
+
+  @override
+  String get changeWallpaper => 'Fon rasmini o\'zgartirish';
+
+  @override
+  String get removeFriend => 'Do\'stni olib tashlash';
+
+  @override
+  String get historyClear => 'Tarixni tozalash';
+
+  @override
+  String get lastSeenRecently => 'so\'nggi marta onlayn';
+
+  @override
+  String get leaveClubQuestion => 'Klubdan chiqishni istaysizmi?';
+
+  @override
+  String get leaveClubWarning => 'Bu amalni bekor qilib bo‘lmaydi.';
+
+  @override
+  String get cancel => 'Bekor qilish';
+
+  @override
+  String get leave => 'Chiqish';
+
+  @override
+  String selectPlayer(Object position) {
+    return '$position uchun o‘yinchini tanlang';
+  }
+
+  @override
+  String errorText(Object errorMessage) {
+    return 'Xatolik: $errorMessage';
+  }
+
+  @override
+  String get noFriendsLeft => 'Jamoaga qo‘shish uchun do‘stlaringiz qolmadi';
+
+  @override
+  String get clubMembers => 'Jamoa a\'zolari';
+
+  @override
+  String get noMembers => 'Jamoa a\'zolari hozircha mavjud emas';
+
+  @override
+  String get you => 'Siz';
+
+  @override
+  String get removeMember => 'A\'zoni o\'chirish';
+
+  @override
+  String removeConfirm(Object username) {
+    return 'Haqiqatan ham $username jamoangizdan o\'chirmoqchimisiz?';
+  }
+
+  @override
+  String get delete => 'O\'chirish';
+
+  @override
+  String get createNewClub => 'Yangi klub yaratish';
+
+  @override
+  String get clubName => 'Klub nomi';
+
+  @override
+  String get pleaseEnterClubName => 'Klub nomini kiriting';
+
+  @override
+  String get nameTooShort => 'Nom juda qisqa (kamida 3 ta belgi)';
+
+  @override
+  String get yourPosition => 'Pozitsiyangiz';
+
+  @override
+  String get selectYourPosition => 'Pozitsiyani tanlang';
+
+  @override
+  String get createClub => 'KLUB YARATISH';
+
+  @override
+  String get noClubsYet => 'Sizda hali klublar yo\'q\nYangi klub yarating';
+
+  @override
+  String get bookings => 'Bronlar';
+
+  @override
+  String get history => 'Tarix';
+
+  @override
+  String get tournament => 'Turnirlar';
+
+  @override
+  String get quizzes => 'Viktorinalar';
+
+  @override
+  String get donation => 'Xayriya';
+
+  @override
+  String get findTeam => 'O\'yin uchun jamoa izlash';
+
+  @override
+  String get contact => 'Bog\'lanish';
+
+  @override
+  String get logout => 'Chiqish';
+
+  @override
+  String get logoutConfirmation => 'Chiqishni tasdiqlang';
+
+  @override
+  String get logoutQuestion => 'Haqiqatan ham akkauntdan chiqmoqchimisiz?';
+
+  @override
+  String get logoutBtn => 'Chiqish';
+
+  @override
+  String get comingSoon => 'Tez kunda';
+
+  @override
+  String get comingSoonDescription => 'Bu funksiya tez orada mavjud bo\'ladi.';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String get supportUs => 'Bizni qo\'llab-quvvatlang!';
+
+  @override
+  String get donationHelps =>
+      'Sizning xayriyangiz bizni oldinga siljitadi.\nRahmat!';
+
+  @override
+  String get everyLittleHelps => 'Har qanday yordam muhim. Rahmat!';
+
+  @override
+  String cardType(Object type) {
+    return 'Karta turi: $type';
+  }
+
+  @override
+  String get aboutAppTitle => 'Biz bilan bog\'lanish';
+
+  @override
+  String get rateUs => 'Bizni baholang';
+
+  @override
+  String appVersion(Object version) {
+    return 'Ilova versiyasi $version';
+  }
+
+  @override
+  String get bronLimitTitle => 'Chegaradan oshib ketdingiz!';
+
+  @override
+  String get bronLimitDescription =>
+      'Ko‘p stadion slotlarini bron qilyapsiz. Agar bu davom etsa, hisobingiz vaqtincha bloklanishi mumkin.';
+
+  @override
+  String get bronLimitButton => 'Tushunarli';
+
+  @override
+  String get successTitle => 'Buyurtma muvaffaqiyatli!';
+
+  @override
+  String get successMessage =>
+      'Stadionni muvaffaqiyatli band qildingiz.\nO‘yinda omad tilaymiz! ⚽';
 }

@@ -9,6 +9,7 @@ import 'package:maydon_go/src/common/constants/config.dart';
 import 'package:maydon_go/src/common/router/app_routes.dart';
 import 'package:maydon_go/src/common/service/shared_preference_service.dart';
 import 'package:maydon_go/src/common/style/app_colors.dart';
+import 'package:maydon_go/src/common/tools/language_extension.dart';
 import 'package:maydon_go/src/user/bloc/profile_cubit/profile_cubit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -25,32 +26,19 @@ class ProfileViewScreen extends StatefulWidget {
 }
 
 class _ProfileViewScreenState extends State<ProfileViewScreen> {
-
   bool _isNotificationOn = true;
 
-  Future<void> _loadSettings() async {
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _isNotificationOn = prefs.getBool('notifications') ?? true;
-    });
-  }
-
   Future<void> _toggleNotifications(bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('notifications', value);
-    FlutterLocalNotificationsPlugin().cancelAll();
-
     setState(() {
       _isNotificationOn = value;
     });
   }
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text("Profile"),
+        title: Text(context.lan.profile),
       ),
       backgroundColor: AppColors.white2,
       body: SafeArea(
@@ -73,7 +61,7 @@ class _ProfileViewScreenState extends State<ProfileViewScreen> {
                     ? state.user
                     : state is ProfileError
                         ? state.lastUser
-                        : UserModel(id: -1,fullName: "No name");
+                        : UserModel(id: -1, fullName: context.lan.noName);
 
             return ListView(
               children: [
@@ -96,7 +84,7 @@ class _ProfileViewScreenState extends State<ProfileViewScreen> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    user?.fullName ?? "No name",
+                                    user?.fullName ?? context.lan.noName,
                                     style: const TextStyle(
                                         fontWeight: FontWeight.w600,
                                         fontSize: 22,
@@ -128,7 +116,7 @@ class _ProfileViewScreenState extends State<ProfileViewScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 5),
                   child: SwitchListTile(
                     title: Text(
-                      "Notifications",
+                      context.lan.notification,
                       style:
                           TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                     ),
@@ -156,7 +144,7 @@ class _ProfileViewScreenState extends State<ProfileViewScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            "Select Language",
+                            context.lan.chooseLanguage,
                             style: TextStyle(
                                 fontSize: 18, fontWeight: FontWeight.bold),
                           ),
@@ -229,13 +217,6 @@ class _ProfileViewScreenState extends State<ProfileViewScreen> {
           },
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _showLogoutDialog(context),
-        backgroundColor: Colors.white,
-        elevation: 4,
-        splashColor: Colors.red.withOpacity(0.2),
-        child: const Icon(Icons.logout, color: Colors.red, size: 26),
-      ),
     );
   }
 
@@ -282,23 +263,24 @@ class _ProfileViewScreenState extends State<ProfileViewScreen> {
             child: state is ProfileUpdating
                 ? const Center(child: CircularProgressIndicator())
                 : user?.imageUrl?.isNotEmpty == true
-                ? Image.network(
-              user!.imageUrl!,
-              fit: BoxFit.cover,
-              loadingBuilder: (context, child, loadingProgress) {
-                if (loadingProgress == null) return child;
-                return Center(
-                  child: CircularProgressIndicator(
-                    value: loadingProgress.expectedTotalBytes != null
-                        ? loadingProgress.cumulativeBytesLoaded /
-                        loadingProgress.expectedTotalBytes!
-                        : null,
-                  ),
-                );
-              },
-              errorBuilder: (_, __, ___) => _buildInitialsAvatar(user),
-            )
-                : _buildInitialsAvatar(user),
+                    ? Image.network(
+                        user!.imageUrl!,
+                        fit: BoxFit.cover,
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress == null) return child;
+                          return Center(
+                            child: CircularProgressIndicator(
+                              value: loadingProgress.expectedTotalBytes != null
+                                  ? loadingProgress.cumulativeBytesLoaded /
+                                      loadingProgress.expectedTotalBytes!
+                                  : null,
+                            ),
+                          );
+                        },
+                        errorBuilder: (_, __, ___) =>
+                            _buildInitialsAvatar(user),
+                      )
+                    : _buildInitialsAvatar(user),
           ),
         ),
         GestureDetector(
@@ -335,7 +317,9 @@ class _ProfileViewScreenState extends State<ProfileViewScreen> {
   }
 
   Widget _buildInitialsAvatar(UserModel? user) {
-    String initials = user!.fullName?.isNotEmpty == true ? user.fullName![0].toUpperCase() : "?";
+    String initials = user!.fullName?.isNotEmpty == true
+        ? user.fullName![0].toUpperCase()
+        : "?";
     return Container(
       color: AppColors.green2,
       child: Center(
@@ -347,39 +331,6 @@ class _ProfileViewScreenState extends State<ProfileViewScreen> {
             color: Colors.white,
           ),
         ),
-      ),
-    );
-  }
-
-
-  void _showLogoutDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Logout Confirmation"),
-        content:
-            const Text("Are you sure you want to logout from your account?"),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(
-              "Cancel",
-              style: TextStyle(color: AppColors.grey4),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              ShPService.removeToken();
-              ShPService.clearAllData();
-              context.pushReplacementNamed(AppRoutes.splash);
-              context.pop();
-            },
-            child: const Text(
-              "Logout",
-              style: TextStyle(color: Colors.red),
-            ),
-          ),
-        ],
       ),
     );
   }

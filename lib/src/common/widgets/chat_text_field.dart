@@ -253,46 +253,12 @@ class _ChatInputFieldState extends State<ChatInputField> {
       BuildContext context, ChatInputInitial state, ChatInputCubit cubit) {
     final isTextEmpty = state.messageText.trim().isEmpty;
 
-    if (isTextEmpty || state.isRecording) {
-      return GestureDetector(
-        onLongPressStart: (_) => cubit.startRecording(),
-        onLongPressMoveUpdate: (details) {
-          if (!state.isRecording) return;
-          final screenWidth = MediaQuery.of(context).size.width;
-          final dx = details.globalPosition.dx;
-          cubit.updateCancelButtonVisibility(dx < screenWidth * 0.3);
-        },
-        onLongPressEnd: (details) {
-          if (!state.isRecordingLocked) {
-            cubit.stopRecording(send: !state.showCancelButton);
-          }
-        },
-        onTap: () {
-          if (!isTextEmpty) {
-            cubit.sendTextMessage();
-            _textController.clear();
-          } else {
-            _showInfoWindow();
-          }
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: state.isRecording ? Colors.red : AppColors.green,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            state.isRecording ? Icons.mic : Icons.mic_none,
-            color: Colors.white,
-          ),
-        ),
-      );
-    } else {
+    if (!isTextEmpty) {
       return IconButton(
         icon: const Icon(Icons.send, color: AppColors.green),
         onPressed: cubit.sendTextMessage,
       );
     }
+    return SizedBox();
   }
 }

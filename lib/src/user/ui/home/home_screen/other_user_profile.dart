@@ -166,15 +166,15 @@ class _OtherUserProfilePageState extends State<OtherUserProfilePage> {
                               "Coins",
                               widget.currentUser.point.toString(),
                               Icons.videogame_asset),
-                          _buildStatItem("Games", "8", Icons.videogame_asset),
+                          _buildStatItem("Games", "0", Icons.videogame_asset),
                         ],
                       ),
                       const SizedBox(height: 30),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          _buildStatItem("Friends", "36", Icons.group),
-                          _buildStatItem("Clubs", "5", Icons.sports_soccer),
+                          _buildStatItem("Friends", "0", Icons.group),
+                          _buildStatItem("Clubs", "0", Icons.sports_soccer),
                         ],
                       ),
                     ],
@@ -236,10 +236,13 @@ class _OtherUserProfilePageState extends State<OtherUserProfilePage> {
     );
   }
 }
+
 class FullScreenImagePage extends StatelessWidget {
   final String imageUrl;
+  final bool isAsset;
 
-  const FullScreenImagePage({super.key, required this.imageUrl});
+  const FullScreenImagePage(
+      {super.key, required this.imageUrl, this.isAsset = false});
 
   @override
   Widget build(BuildContext context) {
@@ -251,10 +254,12 @@ class FullScreenImagePage extends StatelessWidget {
           child: InteractiveViewer(
             child: Hero(
               tag: imageUrl,
-              child: Image.network(
-                imageUrl,
-                fit: BoxFit.contain,
-              ),
+              child: isAsset
+                  ? Image.asset(imageUrl)
+                  : Image.network(
+                      imageUrl,
+                      fit: BoxFit.contain,
+                    ),
             ),
           ),
         ),

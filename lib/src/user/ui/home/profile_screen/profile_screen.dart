@@ -1,26 +1,24 @@
 import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:maydon_go/src/common/constants/config.dart';
 import 'package:maydon_go/src/common/router/app_routes.dart';
 import 'package:maydon_go/src/common/service/url_launcher_service.dart';
 import 'package:maydon_go/src/common/style/app_icons.dart';
-import 'package:maydon_go/src/user/bloc/booking_history/booking_history_cubit.dart';
-import 'package:maydon_go/src/user/bloc/my_club_cubit/my_club_cubit.dart';
+import 'package:maydon_go/src/common/tools/language_extension.dart';
 import 'package:maydon_go/src/user/bloc/profile_cubit/profile_state.dart';
-import 'package:maydon_go/src/user/ui/home/profile_screen/profile_view_screen.dart';
+import 'package:maydon_go/src/user/bloc/quizzes_cubit/quizzes_cubit.dart';
 
-import '../../../../../main.dart';
+import '../../../../common/service/shared_preference_service.dart';
 import '../../../../common/style/app_colors.dart';
 import '../../../../common/widgets/custom_coin.dart';
-import '../../../../common/widgets/home_menu_widget.dart';
 import '../../../bloc/profile_cubit/profile_cubit.dart';
+import '../../../bloc/quizzes_cubit/quizzes_state.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -39,10 +37,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final height = MediaQuery.sizeOf(context).height;
-    final width = MediaQuery.sizeOf(context).width;
     return Scaffold(
       appBar: AppBar(
-        title: Text("Profile"),
+        title: Text(context.lan.profile),
         automaticallyImplyLeading: false,
       ),
       backgroundColor: Color(0xffF2F3F5),
@@ -149,67 +146,57 @@ class _ProfileScreenState extends State<ProfileScreen> {
               SizedBox(height: 15),
               _listTile(
                 icon: AppIcons.notificationIcon,
-                title: "Notification",
+                title: context.lan.notification,
                 onTap: () {
-                  showNotification(); // 🔔 Faqat "Notification" tanlanganda bildirishnoma keladi
                   context.pushNamed(AppRoutes.notification);
                 },
                 isActive: true,
               ),
               SizedBox(height: 10),
-              BlocBuilder<BookingHistoryCubit, BookingHistoryState>(
-                  builder: (context, state) {
-                if (state is BookingHistoryLoaded) {
-                  return _listTile(
-                    icon: AppIcons.stadionsIcon,
-                    title: "Bookings",
-                    isActive: state.bookingHistories.isNotEmpty,
-                    onTap: () => context.pushNamed(AppRoutes.history),
-                  );
-                }
-                return _listTile(
-                  icon: AppIcons.stadionsIcon,
-                  title: "History",
-                  isActive: false,
-                  onTap: () => context.pushNamed(AppRoutes.history),
-                );
-              }),
+              _listTile(
+                icon: AppIcons.stadionsIcon,
+                title: context.lan.bookings,
+                isActive: false,
+                onTap: () => context.pushNamed(AppRoutes.history),
+              ),
+
               SizedBox(height: 10),
               _listTile(
                 icons: Icons.emoji_events_outlined,
-                title: "Tournament",
+                title: context.lan.tournament,
                 isSvg: false,
                 isActive: false,
                 onTap: () => context.pushNamed(AppRoutes.tournament),
               ),
               SizedBox(height: 10),
+
               _listTile(
                 icons: Icons.lightbulb_outline,
-                title: "Quizzes",
-                isActive: false,
+                title: context.lan.quizzes,
+                isActive: true,
                 isSvg: false,
-               onTap: () => showComingSoonDialog(context),
-               // onTap: () => context.pushNamed(AppRoutes.quizzes),
+                onTap: () => context.pushNamed(AppRoutes.quizzes),
               ),
+
               SizedBox(height: 10),
               _listTile(
                 icons: CupertinoIcons.money_dollar_circle,
-                title: "Donation",
+                title: context.lan.donation,
                 isActive: false,
                 isSvg: false,
                 onTap: () => context.pushNamed(AppRoutes.donation),
               ),
               SizedBox(height: 10),
-              _listTile(
-                icons: Icons.subscriptions,
-                isSvg: false,
-                title: "Subscription",
-                isActive: false,
-                onTap: () => context.pushNamed(AppRoutes.subscription),
-              ),
-              SizedBox(height: 10),
+              // _listTile(
+              //   icons: Icons.subscriptions,
+              //   isSvg: false,
+              //   title: "Subscription",
+              //   isActive: false,
+              //   onTap: () => context.pushNamed(AppRoutes.subscription),
+              // ),
+              // SizedBox(height: 10),
               GestureDetector(
-                onTap: () => UrlLauncherService.openTelegram("maydongo"),
+                onTap: () => UrlLauncherService.openTelegram("maydon_go"),
                 child: SizedBox(
                   height: 60,
                   width: double.infinity,
@@ -225,7 +212,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             spacing: 10,
                             children: [
                               Icon(Icons.group_add),
-                              Text("Find people for match"),
+                              Text(context.lan.findTeam),
                             ],
                           ),
                           Icon(Icons.telegram)
@@ -237,14 +224,90 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               SizedBox(height: 10),
               _listTile(
-                icon: AppIcons.faqIcon,
-                title: "Ilova haqida",
+                isSvg: false,
+                icons: Icons.support_agent,
+                title: context.lan.contact,
                 isActive: false,
                 onTap: () => context.pushNamed(AppRoutes.about),
+              ),
+              SizedBox(height: 10),
+              _listTile(
+                isSvg: false,
+                icons: Icons.logout,
+                title: context.lan.logout,
+                isActive: false,
+                onTap: () => showLogoutDialog(context),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+void showLogoutDialog(BuildContext context) {
+  final isIOS = defaultTargetPlatform == TargetPlatform.iOS;
+
+  if (isIOS) {
+    showCupertinoDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => CupertinoAlertDialog(
+        title: Text(context.lan.logoutConfirmation),
+        content: Text(context.lan.logoutQuestion),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.pop(context),
+            child: Text(context.lan.cancel),
+          ),
+          CupertinoDialogAction(
+            onPressed: () async {
+              await ShPService.removeToken();
+              await ShPService.clearAllData();
+              context.pushReplacementNamed(AppRoutes.splash);
+            },
+            isDestructiveAction: true,
+            child: Text(context.lan.logoutBtn),
+          ),
+        ],
+      ),
+    );
+  } else {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        title: Text(
+          context.lan.logoutConfirmation,
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          context.lan.logoutQuestion,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(
+              context.lan.cancel,
+              style: TextStyle(color: AppColors.grey4),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              await ShPService.removeToken();
+              await ShPService.clearAllData();
+              context.pushReplacementNamed(AppRoutes.splash);
+            },
+            child: Text(
+              context.lan.logoutBtn,
+              style: TextStyle(color: Colors.red),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -297,40 +360,96 @@ Widget _listTile({
   );
 }
 
-//TODO notificationni servicega olish kerak
-Future<void> showNotification() async {
- 
-}
-
 Future<void> showComingSoonDialog(BuildContext context) async {
   if (Platform.isIOS) {
     // iOS uchun Cupertino style dialog
     return showCupertinoDialog(
       context: context,
       builder: (context) => CupertinoAlertDialog(
-        title: Text("Tez kunda"),
-        content: Text("Bu funksiya tez orada mavjud bo'ladi."),
+        title: Text(
+          context.lan.comingSoon,
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        content: Padding(
+          padding: EdgeInsets.only(top: 8.0),
+          child: Text(context.lan.comingSoonDescription),
+        ),
         actions: [
           CupertinoDialogAction(
-            child: Text("OK"),
+            isDefaultAction: true,
+            child: Text(
+              context.lan.ok,
+              style: TextStyle(color: AppColors.green),
+            ),
             onPressed: () => Navigator.of(context).pop(),
           ),
         ],
       ),
     );
   } else {
-    // Android (va boshqa) uchun Material style dialog
+    // Android (Material) uchun dialog
     return showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text("Tez kunda"),
-        content: Text("Bu funksiya tez orada mavjud bo'ladi."),
-        actions: [
-          TextButton(
-            child: Text("OK"),
-            onPressed: () => Navigator.of(context).pop(),
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.15),
+                blurRadius: 12,
+                spreadRadius: 2,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
-        ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                context.lan.comingSoon,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.main,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                context.lan.comingSoonDescription,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16, color: AppColors.secondary),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.green,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    elevation: 0,
+                  ),
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(
+                    context.lan.ok,
+                    style: TextStyle(
+                      color: AppColors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+              )
+            ],
+          ),
+        ),
       ),
     );
   }

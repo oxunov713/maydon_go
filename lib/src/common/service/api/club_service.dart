@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:maydon_go/src/common/model/team_model.dart';
+import 'package:maydon_go/src/common/service/api/user_service.dart';
 
 class ClubService {
   final Dio dio;
@@ -115,24 +116,50 @@ class ClubService {
     required File imageFile,
   }) async {
     try {
-      String fileName = imageFile.path.split('/').last;
+      final fileName = imageFile.path.split('/').last;
 
-      FormData formData = FormData.fromMap({
-        "image": await MultipartFile.fromFile(
-          imageFile.path,
-          filename: fileName,
+      // Multipart file olish
+      final multipartFile = await getMultipartFileWithMime(imageFile);
+
+      // Debug loglar
+      print("📤 Rasm yuklash boshlanyapti...");
+      print("➡️ URL: /club/$clubId/image/set");
+      print("📄 Fayl nomi: $fileName");
+      print("📦 Fayl turi: ${multipartFile.contentType}");
+      print("📏 Fayl hajmi: ${await imageFile.length()} bayt");
+
+      FormData formData = FormData.fromMap({"image": multipartFile});
+
+      final response = await dio.post(
+        "/club/$clubId/image/set",
+        data: formData,
+        options: Options(
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
         ),
-      });
+      );
 
-      await dio.post("/club/$clubId/image/set", data: formData);
+      print("✅ Rasm muvaffaqiyatli yuklandi!");
+      print("🔙 Status: ${response.statusCode}");
+      print("🔙 Javob: ${response.data}");
     } on DioException catch (e) {
+      print("❌ DioException yuz berdi!");
+      print("🔙 Status: ${e.response?.statusCode}");
+      print("🔙 Javob body: ${e.response?.data}");
+      print("📋 Error detail: $e");
+
       if (e.response != null) {
         throw Exception(e.response?.data.toString());
       } else {
         throw Exception('Rasm yuklashda xatolik yuz berdi.');
       }
+    } catch (e) {
+      print("❌ Noma’lum xatolik: $e");
+      throw Exception("Xatolik: $e");
     }
   }
+
 
   Future<void> removeMember(
       {required int clubId, required int memberId}) async {

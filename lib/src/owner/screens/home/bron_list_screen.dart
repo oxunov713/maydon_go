@@ -47,7 +47,9 @@ class _BronListScreenState extends State<BronListScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final width = MediaQuery.sizeOf(context).width;
+    final width = MediaQuery
+        .sizeOf(context)
+        .width;
     final l10n = AppLocalizations.of(context); // Access translations
 
     return Scaffold(
@@ -71,29 +73,39 @@ class _BronListScreenState extends State<BronListScreen> {
             if (!state.isLoading && !state.hasError) {
               final substadiums = state.substadiums;
               final allBookings = substadiums
-                  .expand((substadium) => (substadium.bookings ?? [])
-                      .map((bron) => _BookingWithStadium(
-                            bron: bron,
-                            stadiumName: substadium.name ?? l10n.unknownStadium,
-                            startTime: bron.timeSlot.startTime!,
-                          )))
+                  .expand((substadium) =>
+                  (substadium.bookings ?? [])
+                      .map((bron) =>
+                      _BookingWithStadium(
+                        bron: bron,
+                        stadiumName: substadium.name ?? l10n.unknownStadium,
+                        startTime: bron.timeSlot.startTime!,
+                      )))
                   .toList();
 
               allBookings.sort((a, b) => a.startTime.compareTo(b.startTime));
 
               if (allBookings.isEmpty) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.calendar_today,
-                          size: 50, color: Colors.grey),
-                      const SizedBox(height: 16),
-                      Text(
-                        l10n.noBookingsAvailable,
-                        style: theme.textTheme.titleMedium,
-                      ),
-                    ],
+                return SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: SizedBox(
+                    height: MediaQuery
+                        .of(context)
+                        .size
+                        .height - kToolbarHeight,
+                    width: double.infinity,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                            Icons.calendar_today, size: 50, color: Colors.grey),
+                        const SizedBox(height: 16),
+                        Text(
+                          l10n.noBookingsAvailable,
+                          style: theme.textTheme.titleMedium,
+                        ),
+                      ],
+                    ),
                   ),
                 );
               }
@@ -109,7 +121,7 @@ class _BronListScreenState extends State<BronListScreen> {
                   return _buildBronListItem(context, booking, width, l10n);
                 },
                 separatorBuilder: (context, index) =>
-                    const SizedBox(height: 12),
+                const SizedBox(height: 12),
               );
             }
 
@@ -119,7 +131,7 @@ class _BronListScreenState extends State<BronListScreen> {
                     ? state.errorMessage!
                     : l10n.errorOccurred,
                 style:
-                    theme.textTheme.titleMedium?.copyWith(color: AppColors.red),
+                theme.textTheme.titleMedium?.copyWith(color: AppColors.red),
               ),
             );
           },
@@ -130,7 +142,9 @@ class _BronListScreenState extends State<BronListScreen> {
           final stadiumId = state.stadium.id;
           if (stadiumId != -1 &&
               stadiumId != null &&
-              stadiumId.toString().isNotEmpty) {
+              stadiumId
+                  .toString()
+                  .isNotEmpty) {
             return FloatingActionButton(
               backgroundColor: AppColors.green,
               onPressed: () {
@@ -170,10 +184,10 @@ class _BronListScreenState extends State<BronListScreen> {
             children: [
               CircleAvatar(
                 radius: 24,
-                backgroundImage: bron.user.imageUrl != null
-                    ? NetworkImage(bron.user.imageUrl!)
+                backgroundImage: bron.user!.imageUrl != null
+                    ? NetworkImage(bron.user!.imageUrl!)
                     : null,
-                child: bron.user.imageUrl == null
+                child: bron.user!.imageUrl == null
                     ? const Icon(Icons.person, size: 24)
                     : null,
               ),
@@ -184,7 +198,7 @@ class _BronListScreenState extends State<BronListScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      bron.user.fullName ?? l10n.noNameAvailable,
+                      bron.user!.fullName ?? l10n.noNameAvailable,
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
@@ -212,13 +226,15 @@ class _BronListScreenState extends State<BronListScreen> {
                 children: [
                   Container(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: AppColors.green3,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      "${DateFormat('HH:mm').format(bron.timeSlot.startTime!)} - ${DateFormat('HH:mm').format(bron.timeSlot.endTime!)}",
+                      "${DateFormat('HH:mm').format(
+                          bron.timeSlot.startTime!)} - ${DateFormat('HH:mm')
+                          .format(bron.timeSlot.endTime!)}",
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 12,
@@ -228,7 +244,8 @@ class _BronListScreenState extends State<BronListScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    DateFormat('dd MMMM').format(bron.timeSlot.startTime!),
+                    DateFormat('dd-MMMM', "uz")
+                        .format(bron.timeSlot.startTime!),
                     style: const TextStyle(
                       color: AppColors.red,
                       fontSize: 12,
@@ -256,7 +273,10 @@ class _BronListScreenState extends State<BronListScreen> {
       builder: (context) {
         return Padding(
           padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
+            bottom: MediaQuery
+                .of(context)
+                .viewInsets
+                .bottom,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -273,16 +293,16 @@ class _BronListScreenState extends State<BronListScreen> {
               const SizedBox(height: 16),
               CircleAvatar(
                 radius: 40,
-                backgroundImage: bron.user.imageUrl != null
-                    ? NetworkImage(bron.user.imageUrl!)
+                backgroundImage: bron.user!.imageUrl != null
+                    ? NetworkImage(bron.user!.imageUrl!)
                     : null,
-                child: bron.user.imageUrl == null
+                child: bron.user!.imageUrl == null
                     ? const Icon(Icons.person, size: 40)
                     : null,
               ),
               const SizedBox(height: 16),
               Text(
-                bron.user.fullName ?? l10n.noNameAvailable,
+                bron.user!.fullName ?? l10n.noNameAvailable,
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -293,7 +313,7 @@ class _BronListScreenState extends State<BronListScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                bron.user.phoneNumber ?? "5555",
+                bron.user!.phoneNumber ?? "5555",
                 style: const TextStyle(fontSize: 16),
               ),
               const SizedBox(height: 8),
@@ -315,8 +335,9 @@ class _BronListScreenState extends State<BronListScreen> {
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
-                        onPressed: () => UrlLauncherService.callPhoneNumber(
-                            bron.user.phoneNumber ?? "555"),
+                        onPressed: () =>
+                            UrlLauncherService.callPhoneNumber(
+                                bron.user!.phoneNumber ?? "555"),
                       ),
                     ),
                     const SizedBox(width: 16),

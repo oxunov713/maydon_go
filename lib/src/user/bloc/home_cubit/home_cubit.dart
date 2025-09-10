@@ -15,18 +15,26 @@ import 'home_state.dart';
 
 class HomeCubit extends Cubit<HomeState> {
   final LocationService _locationService;
-
   final MarkerService _markerService;
+  final Logger _logger = Logger();
 
-
-  int _selectedIndex = 2;
+  int _selectedIndex = 0;
   LocationData? _currentLocation;
   Set<Marker> _markers = {};
   GoogleMapController? _mapController;
   List<StadiumDetail> _stadiums = [];
   List<StadiumDetail> _searchResults = [];
   Timer? _debounce;
-  Timer? _dailyUpdateTimer;
+
+  // Faqat kerak bo'lganda StreamController'larni yaratamiz
+  final StreamController<List<StadiumDetail>> _stadiumStreamController =
+  StreamController.broadcast();
+  final StreamController<Set<Marker>> _markerStreamController =
+  StreamController.broadcast();
+  final StreamController<LocationData?> _locationStreamController =
+  StreamController.broadcast();
+  final StreamController<List<StadiumDetail>> _searchStreamController =
+  StreamController.broadcast();
 
   HomeCubit({
     required LocationService locationService,
@@ -34,70 +42,32 @@ class HomeCubit extends Cubit<HomeState> {
   })  : _locationService = locationService,
         _markerService = markerService,
         super(HomeInitialState()) {
-    _startDailyUpdateTimer();
+    _initializeData();
   }
 
   int get selectedIndex => _selectedIndex;
-
   List<StadiumDetail> get stadiums => _stadiums;
+  Set<Marker> get markers => _markers;
+  LocationData? get currentLocation => _currentLocation;
+  List<StadiumDetail> get searchResults => _searchResults;
 
-  final StreamController<List<StadiumDetail>> _stadiumStreamController =
-      StreamController.broadcast();
-  final StreamController<Set<Marker>> _markerStreamController =
-      StreamController.broadcast();
-  final StreamController<LocationData?> _locationStreamController =
-      StreamController.broadcast();
-  final StreamController<List<StadiumDetail>> _searchStreamController =
-      StreamController.broadcast();
-
-  Stream<List<StadiumDetail>> get stadiumStream =>
-      _stadiumStreamController.stream;
-
+  Stream<List<StadiumDetail>> get stadiumStream => _stadiumStreamController.stream;
   Stream<Set<Marker>> get markerStream => _markerStreamController.stream;
-
   Stream<LocationData?> get locationStream => _locationStreamController.stream;
+  Stream<List<StadiumDetail>> get searchStream => _searchStreamController.stream;
 
-  Stream<List<StadiumDetail>> get searchStream =>
-      _searchStreamController.stream;
-
-  void _startDailyUpdateTimer() {
-    final now = DateTime.now();
-    final sixAM = DateTime(now.year, now.month, now.day, 6, 0, 0);
-    final initialDelay = now.isAfter(sixAM)
-        ? sixAM.add(const Duration(days: 1)).difference(now)
-        : sixAM.difference(now);
-
-    _dailyUpdateTimer = Timer(initialDelay, () {
-      _fetchDailyUpdates();
-      _dailyUpdateTimer = Timer.periodic(const Duration(days: 1), (_) {
-        _fetchDailyUpdates();
-      });
-    });
-  }
-
-  Future<void> _fetchDailyUpdates() async {
-
-    await _fetchStadiums();
-    await _fetchLocation();
-  }
-
-  Future<void> initializeApp() async {
+  Future<void> _initializeData() async {
     try {
+      emit(HomeLoadingState());
 
-      await _fetchLocation();
-      await _fetchStadiums();
-    } catch (e) {
+      // Parallel ravishda location va stadiumlarni yuklaymiz
+      await Future.wait([
+        _fetchLocation(),
+        _fetchStadiums(),
+      ]);
 
-    }
-  }
-
-  Future<void> _fetchStadiums() async {
-    try {
-
-      _stadiums = await StadiumService(ApiClient().dio).getAllStadiums();
-      _stadiumStreamController.add(_stadiums);
-      _searchStreamController.add(_stadiums);
       await _setMarkers();
+
       emit(HomeLoadedState(
         stadiums: _stadiums,
         markers: _markers,
@@ -105,26 +75,36 @@ class HomeCubit extends Cubit<HomeState> {
         searchResults: _searchResults,
       ));
     } catch (e) {
+      _logger.e('Initialization error: $e');
+      emit(HomeErrorState(error: e.toString()));
+    }
+  }
 
+  Future<void> _fetchStadiums() async {
+    try {
+      _stadiums = await StadiumService(ApiClient().dio).getAllStadiums();
+      _stadiumStreamController.add(_stadiums);
+      _searchStreamController.add(_stadiums);
+    } catch (e) {
+      _logger.e('Fetch stadiums error: $e');
+      rethrow;
     }
   }
 
   Future<void> _fetchLocation() async {
     try {
-
       _currentLocation = await _locationService.getCurrentLocation();
       if (_currentLocation != null) {
         _locationStreamController.add(_currentLocation);
-        await _setMarkers();
       }
     } catch (e) {
-
+      _logger.e('Fetch location error: $e');
+      rethrow;
     }
   }
 
   void goToCurrentLocation() {
     if (_currentLocation != null && _mapController != null) {
-
       _mapController!.animateCamera(
         CameraUpdate.newCameraPosition(
           CameraPosition(
@@ -155,21 +135,15 @@ class HomeCubit extends Cubit<HomeState> {
 
   Future<void> _setMarkers() async {
     if (_stadiums.isEmpty || _currentLocation == null) return;
-    try {
 
+    try {
       _markers = await _markerService.setMarkers(
         LatLng(_currentLocation!.latitude!, _currentLocation!.longitude!),
         _stadiums,
-      ); // contextni olib tashladik
+      );
       _markerStreamController.add(_markers);
-      emit(HomeLoadedState(
-        stadiums: _stadiums,
-        markers: _markers,
-        currentLocation: _currentLocation,
-        searchResults: _searchResults,
-      ));
     } catch (e) {
-
+      _logger.e('Set markers error: $e');
     }
   }
 
@@ -186,7 +160,6 @@ class HomeCubit extends Cubit<HomeState> {
   }
 
   void moveCamera(LatLng target, {int? stadiumId, BuildContext? context}) {
-
     if (_mapController != null) {
       _mapController!.animateCamera(
         CameraUpdate.newCameraPosition(
@@ -196,12 +169,9 @@ class HomeCubit extends Cubit<HomeState> {
           ),
         ),
       );
-    } else {
-
     }
 
     if (stadiumId != null && context != null) {
-
       onMarkerTap(stadiumId, context);
     }
 
@@ -213,17 +183,20 @@ class HomeCubit extends Cubit<HomeState> {
     ));
   }
 
-
   void searchStadiums(String query) {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
-    _debounce = Timer(const Duration(milliseconds: 500), () {
-      _searchResults = query.isEmpty
-          ? _stadiums
-          : _stadiums
-              .where((stadium) =>
-                  stadium.name!.toLowerCase().contains(query.toLowerCase()))
-              .toList()
-        ..sort((a, b) => a.name!.compareTo(b.name!));
+
+    _debounce = Timer(const Duration(milliseconds: 300), () {
+      if (query.isEmpty) {
+        _searchResults = List.from(_stadiums);
+      } else {
+        final queryLower = query.toLowerCase();
+        _searchResults = _stadiums
+            .where((stadium) => stadium.name?.toLowerCase().contains(queryLower) ?? false)
+            .toList()
+          ..sort((a, b) => (a.name ?? '').compareTo(b.name ?? ''));
+      }
+
       _searchStreamController.add(_searchResults);
       emit(HomeLoadedState(
         stadiums: _stadiums,
@@ -245,16 +218,39 @@ class HomeCubit extends Cubit<HomeState> {
     ));
   }
 
+  // Yangilash metodini qo'shamiz (pull-to-refresh yoki boshqa triggerlar uchun)
+  Future<void> refreshData() async {
+    try {
+      emit(HomeLoadingState());
+      await Future.wait([
+        _fetchLocation(),
+        _fetchStadiums(),
+      ]);
+      await _setMarkers();
+
+      emit(HomeLoadedState(
+        stadiums: _stadiums,
+        markers: _markers,
+        currentLocation: _currentLocation,
+        searchResults: _searchResults,
+      ));
+    } catch (e) {
+      _logger.e('Refresh error: $e');
+      emit(HomeErrorState(error: e.toString()));
+    }
+  }
+
   @override
   Future<void> close() {
-
     _mapController?.dispose();
     _debounce?.cancel();
-    _dailyUpdateTimer?.cancel();
-    _stadiumStreamController.close();
-    _markerStreamController.close();
-    _locationStreamController.close();
-    _searchStreamController.close();
+
+    // Faqat ochiq bo'lsa yopamiz
+    if (!_stadiumStreamController.isClosed) _stadiumStreamController.close();
+    if (!_markerStreamController.isClosed) _markerStreamController.close();
+    if (!_locationStreamController.isClosed) _locationStreamController.close();
+    if (!_searchStreamController.isClosed) _searchStreamController.close();
+
     return super.close();
   }
 }

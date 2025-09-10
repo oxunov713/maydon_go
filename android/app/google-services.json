@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "471192151214",
+    "project_id": "maydongo-442ef",
+    "storage_bucket": "maydongo-442ef.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:471192151214:android:afa5663e325af10219393f",
+        "android_client_info": {
+          "package_name": "tony.black.maydon_go"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCzTSSjR2FdR1bJfIxo5voeK6bY7BQO2WU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

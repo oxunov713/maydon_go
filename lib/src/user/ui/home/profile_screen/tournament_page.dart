@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:maydon_go/src/common/style/app_colors.dart';
+import 'package:maydon_go/src/common/tools/language_extension.dart';
 import '../../../../common/model/tournament_model.dart';
 import '../../../bloc/tournament_cubit/tournament_cubit.dart';
 import '../../../bloc/tournament_cubit/tournament_state.dart';
@@ -23,7 +24,7 @@ class _TournamentPageState extends State<TournamentPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Turnirlar'),
+        title:  Text(context.lan.tournament),
         centerTitle: true,
       ),
       backgroundColor: AppColors.white2,
@@ -88,7 +89,7 @@ class _TournamentPageState extends State<TournamentPage> {
             const SizedBox(width: 10),
             Flexible(
               child: Text(
-                "Turnir maksimum ovozga yetganda boshlanadi",
+                "Turnir maksimum ovozga yetganda boshlanadi,\nAgar siz o'z turniringizni qo'shmoqchi bo'lsangiz biz bilan bog'laning",
                 style: TextStyle(
                   color: AppColors.grey4.withOpacity(0.9),
                   fontSize: 14,

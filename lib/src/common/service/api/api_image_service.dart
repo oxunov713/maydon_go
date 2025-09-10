@@ -20,7 +20,7 @@ class ApiImageService {
       }
 
       final response =
-      await dio.post('/stadium/$stadiumId/add-image', data: formData);
+          await dio.post('/stadium/$stadiumId/add-image', data: formData);
 
       if (response.statusCode == 200) {
         print('Rasmlar muvaffaqiyatli yuklandi');
@@ -32,12 +32,14 @@ class ApiImageService {
     } catch (e) {
       throw Exception('Rasmlarni yuklashda xatolik: ${e.toString()}');
     }
-  } Future<String> uploadProfileImage(File imageFile) async {
+  }
+
+  Future<String> uploadProfileImage(File imageFile) async {
     try {
       String fileName = imageFile.path.split('/').last;
       FormData formData = FormData.fromMap({
         "file":
-        await MultipartFile.fromFile(imageFile.path, filename: fileName),
+            await MultipartFile.fromFile(imageFile.path, filename: fileName),
       });
 
       Response response = await dio.post(

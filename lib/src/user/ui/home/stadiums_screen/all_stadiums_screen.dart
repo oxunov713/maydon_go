@@ -74,23 +74,26 @@ class _AllStadiumsScreenState extends State<AllStadiumsScreen> {
         displacement: 40,
         color: AppColors.green,
         backgroundColor: AppColors.white,
-        child: BlocBuilder<StadiumCubit, StadiumState>(
-          builder: (context, state) {
-            if (state is StadiumLoading) {
-              return const Center(
-                  child: CircularProgressIndicator(color: AppColors.green));
-            } else if (state is StadiumError) {
-              return _buildErrorWidget(context, state);
-            } else if (state is StadiumLoaded) {
-              return _buildStadiumList(
-                  context, state, deviceWidth, deviceHeight, lan);
-            } else {
-              return Center(child: Text(lan.noData));
-            }
-          },
+        child: Center(
+          child: BlocBuilder<StadiumCubit, StadiumState>(
+            builder: (context, state) {
+              if (state is StadiumLoading) {
+                return const Center(
+                    child: CircularProgressIndicator(color: AppColors.green));
+              } else if (state is StadiumError) {
+                return _buildErrorWidget(context, state);
+              } else if (state is StadiumLoaded) {
+                return Center(
+                  child: _buildStadiumList(
+                      context, state, deviceWidth, deviceHeight, lan),
+                );
+              } else {
+                return Center(child: Text(lan.noData));
+              }
+            },
+          ),
         ),
       ),
-
     );
   }
 
@@ -157,12 +160,53 @@ class _AllStadiumsScreenState extends State<AllStadiumsScreen> {
 
   Widget _buildStadiumList(BuildContext context, StadiumLoaded state,
       double deviceWidth, double deviceHeight, lan) {
+    final stadiums = state.filteredStadiums;
+
+    if (stadiums.isEmpty) {
+      // Stadionlar bo'sh bo'lsa
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Center(
+            child: ListView(
+              children: [
+                const Icon(
+                  Icons.search_off,
+                  size: 64,
+                  color: AppColors.grey4,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  "Stadionlar topilmadi",
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.main,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  "Qidiruv parametrlariga mos stadionlar mavjud emas.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: AppColors.grey4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Agar stadionlar bo‘lsa, ListView
     return ListView.builder(
       controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
-      itemCount: state.filteredStadiums.length,
+      itemCount: stadiums.length,
       itemBuilder: (context, stadiumIndex) {
-        final stadium = state.filteredStadiums[stadiumIndex];
+        final stadium = stadiums[stadiumIndex];
         final today = DateTime.now();
         final todaySlots = _getAvailableTodaySlots(stadium.fields!, today);
         return _buildStadiumCard(context, stadium, todaySlots, deviceWidth,

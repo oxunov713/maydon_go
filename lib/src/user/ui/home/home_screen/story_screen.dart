@@ -1,319 +1,843 @@
-import 'dart:io';
-
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_gallery_saver_plus/image_gallery_saver_plus.dart';
-import 'package:maydon_go/src/common/model/main_model.dart';
-import 'package:maydon_go/src/common/router/app_routes.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
-import 'package:story_view/story_view.dart';
+import 'package:video_player/video_player.dart';
+import 'dart:async';
+import 'dart:io';
+import 'package:intl/intl.dart';
 
+import '../../../../common/model/story_model.dart';
 import '../../../../common/style/app_colors.dart';
+import '../profile_screen/profile_screen.dart';
 
 class StoryScreen extends StatefulWidget {
-  final List<String> mediaUrls;
-  final List<String> mediaTypes;
-  final UserModel user;
-  final int chatId;
+  final List<StoryUserModel> storyUsers;
+  final int initialIndex;
+  final StoryUserModel? myStory;
 
-  const StoryScreen({
+  StoryScreen({
     super.key,
-    required this.mediaUrls,
-    required this.mediaTypes,
-    required this.user,
-    required this.chatId,
+    required this.storyUsers,
+    this.initialIndex = 0,
+    this.myStory,
   });
 
   @override
-  _StoryScreenState createState() => _StoryScreenState();
+  State<StoryScreen> createState() => _StoryScreenState();
 }
 
 class _StoryScreenState extends State<StoryScreen> {
-  late StoryController _storyController;
+  late PageController _pageController;
+  late int currentIndex;
 
   @override
   void initState() {
     super.initState();
-    _storyController = StoryController();
+    currentIndex = widget.initialIndex;
+    _pageController = PageController(initialPage: currentIndex);
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _goNextUser() {
+    if (currentIndex < _getTotalStoryCount() - 1) {
+      _pageController.nextPage(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    } else {
+      context.pop();
+    }
+  }
+
+  void _goPrevUser() {
+    if (currentIndex > 0) {
+      _pageController.previousPage(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    } else {
+      context.pop();
+    }
+  }
+
+  int _getTotalStoryCount() {
+    if (widget.myStory != null) {
+      return widget.storyUsers.length + 1;
+    }
+    return widget.storyUsers.length;
+  }
+
+  StoryUserModel _getStoryUserAt(int index) {
+    if (widget.myStory != null) {
+      if (index == 0) {
+        return widget.myStory!;
+      } else {
+        return widget.storyUsers[index - 1];
+      }
+    }
+    return widget.storyUsers[index];
   }
 
   @override
   Widget build(BuildContext context) {
-    List<StoryItem> storyItems = [];
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        top: false,
+        child: PageView.builder(
+          controller: _pageController,
+          physics: const ClampingScrollPhysics(),
+          itemCount: _getTotalStoryCount(),
+          onPageChanged: (i) {
+            setState(() {
+              currentIndex = i;
+            });
+          },
+          itemBuilder: (context, index) {
+            final storyUser = _getStoryUserAt(index);
+            final isMe = widget.myStory != null && index == 0;
 
-    // Build StoryItem list based on mediaUrls and mediaTypes
-    for (int i = 0; i < widget.mediaUrls.length; i++) {
-      String mediaType = widget.mediaTypes[i];
-      String mediaUrl = widget.mediaUrls[i];
+            return SingleStoryView(
+              storyUser: storyUser,
+              onComplete: _goNextUser,
+              onPrevUser: _goPrevUser,
+              isMe: isMe,
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
 
-      if (mediaType == 'image') {
-        storyItems.add(
-          StoryItem.pageImage(
-              url: mediaUrl,
-              controller: _storyController,
-              duration: Duration(seconds: 10),
-              imageFit: BoxFit.cover),
-        );
-      } else if (mediaType == 'video') {
-        storyItems.add(
-          StoryItem.pageVideo(
-            mediaUrl,
-            controller: _storyController,
-            duration: Duration(seconds: 60),
-          ),
-        );
+class SingleStoryView extends StatefulWidget {
+  final StoryUserModel storyUser;
+  final VoidCallback onComplete;
+  final VoidCallback onPrevUser;
+  final bool isMe;
+
+  const SingleStoryView({
+    super.key,
+    required this.storyUser,
+    required this.onComplete,
+    required this.onPrevUser,
+    this.isMe = false,
+  });
+
+  @override
+  State<SingleStoryView> createState() => _SingleStoryViewState();
+}
+
+class _SingleStoryViewState extends State<SingleStoryView>
+    with TickerProviderStateMixin {
+  late PageController _storyPageController;
+  late AnimationController _progressAnimationController;
+  late Animation<double> _progressAnimation;
+  VideoPlayerController? _videoController;
+  bool _isVideoInitialized = false;
+  int currentStoryIndex = 0;
+  Timer? _storyTimer;
+  bool _isPaused = false;
+  Duration _storyDuration = const Duration(seconds: 5);
+  bool _isContentLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    currentStoryIndex = 0;
+    _storyPageController = PageController();
+    _progressAnimationController = AnimationController(
+      vsync: this,
+      duration: _storyDuration,
+    );
+    _progressAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(_progressAnimationController);
+
+    if (widget.storyUser.stories.isNotEmpty) {
+      _loadStoryContent();
+    }
+  }
+
+  @override
+  void didUpdateWidget(SingleStoryView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.storyUser != widget.storyUser) {
+      _resetStory();
+      if (widget.storyUser.stories.isNotEmpty) {
+        _loadStoryContent();
       }
     }
+  }
 
-    return SafeArea(
+  void _resetStory() {
+    _storyTimer?.cancel();
+    _progressAnimationController.reset();
+    _videoController?.removeListener(_videoListener);
+    _videoController?.dispose();
+    _videoController = null;
+    _isVideoInitialized = false;
+    _isPaused = false;
+    _isContentLoaded = false;
+    currentStoryIndex = 0;
+  }
+
+  void _loadStoryContent() async {
+    if (widget.storyUser.stories.isEmpty) {
+      widget.onComplete();
+      return;
+    }
+
+    final story = widget.storyUser.stories[currentStoryIndex];
+    final isVideo = _isVideoFile(story.content);
+
+    setState(() {
+      _isContentLoaded = false;
+    });
+
+    if (isVideo) {
+      _videoController?.removeListener(_videoListener);
+      _videoController?.dispose();
+      _videoController = VideoPlayerController.network(story.content);
+
+      try {
+        await _videoController!.initialize();
+        if (mounted) {
+          _videoController!.addListener(_videoListener);
+          setState(() {
+            _isVideoInitialized = true;
+            _isContentLoaded = true;
+          });
+          _startStory();
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() {
+            _isVideoInitialized = false;
+            _isContentLoaded = true;
+          });
+          _startStory();
+        }
+      }
+    } else {
+      // For images, we'll consider them loaded immediately
+      // The actual loading will be handled by Image.network widget
+      setState(() {
+        _isContentLoaded = true;
+      });
+      _startStory();
+    }
+  }
+
+  void _videoListener() {
+    if (_videoController != null &&
+        _videoController!.value.isInitialized &&
+        _videoController!.value.position >= _videoController!.value.duration) {
+      _nextStory();
+    }
+  }
+
+  void _startStory() {
+    if (!_isContentLoaded || widget.storyUser.stories.isEmpty) return;
+
+    final story = widget.storyUser.stories[currentStoryIndex];
+    final isVideo = _isVideoFile(story.content);
+
+    if (isVideo && _videoController != null && _isVideoInitialized) {
+      _storyDuration = _videoController!.value.duration;
+      _videoController!.play();
+    } else {
+      _storyDuration = const Duration(seconds: 5);
+    }
+
+    _progressAnimationController.duration = _storyDuration;
+    _progressAnimationController.reset();
+    _progressAnimationController.forward();
+
+    _storyTimer?.cancel();
+    _storyTimer = Timer(_storyDuration, _nextStory);
+  }
+
+  void _nextStory() {
+    _storyTimer?.cancel();
+    _progressAnimationController.stop();
+    _videoController?.pause();
+
+    if (currentStoryIndex < widget.storyUser.stories.length - 1) {
+      setState(() {
+        currentStoryIndex++;
+        _isPaused = false;
+        _isVideoInitialized = false;
+        _isContentLoaded = false;
+      });
+      _storyPageController.nextPage(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeInOut,
+      );
+      _loadStoryContent();
+    } else {
+      widget.onComplete();
+    }
+  }
+
+  void _previousStory() {
+    _storyTimer?.cancel();
+    _progressAnimationController.stop();
+    _videoController?.pause();
+
+    if (currentStoryIndex > 0) {
+      setState(() {
+        currentStoryIndex--;
+        _isPaused = false;
+        _isVideoInitialized = false;
+        _isContentLoaded = false;
+      });
+      _storyPageController.previousPage(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeInOut,
+      );
+      _loadStoryContent();
+    } else {
+      widget.onPrevUser();
+    }
+  }
+
+  void _pauseStory() {
+    if (!_isPaused && _isContentLoaded) {
+      _storyTimer?.cancel();
+      _progressAnimationController.stop();
+      _videoController?.pause();
+      setState(() {
+        _isPaused = true;
+      });
+    }
+  }
+
+  void _resumeStory() {
+    if (_isPaused && _isContentLoaded) {
+      _progressAnimationController.forward();
+      final remainingTime = Duration(
+          milliseconds: (_storyDuration.inMilliseconds *
+              (1 - _progressAnimationController.value))
+              .round());
+      _storyTimer = Timer(remainingTime, _nextStory);
+      _videoController?.play();
+      setState(() {
+        _isPaused = false;
+      });
+    }
+  }
+
+  bool _isVideoFile(String url) {
+    final lowercaseUrl = url.toLowerCase();
+    return lowercaseUrl.endsWith('.mp4') ||
+        lowercaseUrl.endsWith('.webm') ||
+        lowercaseUrl.endsWith('.mov') ||
+        lowercaseUrl.endsWith('.avi');
+  }
+
+  String _getFormattedTime() {
+    if (widget.storyUser.stories.isEmpty) return "";
+    final firstStory = widget.storyUser.stories.first;
+    final created = firstStory.createdAt;
+
+    final now = DateTime.now();
+    final difference = now.difference(created);
+
+    if (difference.inMinutes < 1) {
+      return 'Just now';
+    } else if (difference.inHours < 1) {
+      return '${difference.inMinutes}m ago';
+    } else if (difference.inDays < 1) {
+      return '${difference.inHours}h ago';
+    } else if (difference.inDays < 7) {
+      return '${difference.inDays}d ago';
+    } else {
+      return DateFormat('MMM dd, yyyy').format(created);
+    }
+  }
+
+  void _deleteStory() {
+    final story = widget.storyUser.stories[currentStoryIndex];
+    // Delete logic here
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Story deleted'),
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
+  void _showViewersBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        final viewers = widget.storyUser.stories[currentStoryIndex].viewers;
+        return SizedBox(
+          height: 400,
+          child: Column(
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8.0),
+                child: Text(
+                  "Viewers (${viewers.length})",
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w600),
+                ),
+              ),
+              Expanded(
+                child: viewers.isEmpty
+                    ? const Center(
+                  child: Text(
+                    'No viewers yet',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.grey,
+                    ),
+                  ),
+                )
+                    : ListView.separated(
+                  itemCount: viewers.length,
+                  separatorBuilder: (_, __) => const Divider(),
+                  itemBuilder: (context, index) {
+                    final viewer = viewers[index];
+                    return ListTile(
+                      leading: CircleAvatar(
+                        backgroundImage: viewer.imageUrl != null
+                            ? NetworkImage(viewer.imageUrl!)
+                            : null,
+                        child: viewer.imageUrl == null
+                            ? const Icon(Icons.person)
+                            : null,
+                      ),
+                      title: Text(viewer.fullName),
+                      subtitle: Text(viewer.phoneNumber),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildViewersWidget() {
+    final currentStory = widget.storyUser.stories[currentStoryIndex];
+    final viewersCount = currentStory.viewers.length;
+
+    if (widget.isMe) {
+      // For my story - always show the icon with count, and make it tappable
+      return GestureDetector(
+        onTap: _showViewersBottomSheet,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: Colors.black.withOpacity(0.3),
+            borderRadius: BorderRadius.circular(15),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.remove_red_eye,
+                color: Colors.white,
+                size: 16,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                viewersCount.toString(),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else {
+      // For other users' stories - only show if there are viewers, and don't make it tappable
+      if (viewersCount > 0) {
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: Colors.black.withOpacity(0.3),
+            borderRadius: BorderRadius.circular(15),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.remove_red_eye,
+                color: Colors.white,
+                size: 16,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                viewersCount.toString(),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        );
+      } else {
+        return const SizedBox.shrink();
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.storyUser.stories.isEmpty) {
+      return Scaffold(
+        backgroundColor: Colors.black,
+        body: Center(
+          child: Text(
+            'No stories available',
+            style: TextStyle(color: Colors.white),
+          ),
+        ),
+      );
+    }
+
+    return GestureDetector(
+      onTapDown: (details) {
+        if (!_isContentLoaded) return;
+
+        final screenWidth = MediaQuery.of(context).size.width;
+        final tapPosition = details.globalPosition.dx;
+
+        if (tapPosition < screenWidth / 3) {
+          _previousStory();
+        } else if (tapPosition > screenWidth * 2 / 3) {
+          _nextStory();
+        } else {
+          if (_isPaused) {
+            _resumeStory();
+          } else {
+            _pauseStory();
+          }
+        }
+      },
+      onLongPressStart: (_) => _pauseStory(),
+      onLongPressEnd: (_) => _resumeStory(),
       child: Scaffold(
+        backgroundColor: Colors.black,
         body: Stack(
           children: [
-            // StoryView - Make sure it has constraints
-            Positioned.fill(
-              child: StoryView(
-                storyItems: storyItems,
-                controller: _storyController,
-                indicatorOuterPadding:
-                    EdgeInsets.symmetric(vertical: 10, horizontal: 5),
-                indicatorHeight: IndicatorHeight.medium,
-                onStoryShow: (storyItem, index) {},
-                onComplete: () {
-                  context.goNamed(
-                      AppRoutes.home); // Close when the story is complete
-                },
-                inline: false,
-              ),
+            // Story content
+            PageView.builder(
+              controller: _storyPageController,
+              itemCount: widget.storyUser.stories.length,
+              physics: const NeverScrollableScrollPhysics(),
+              onPageChanged: (index) {
+                setState(() {
+                  currentStoryIndex = index;
+                });
+              },
+              itemBuilder: (context, index) {
+                final story = widget.storyUser.stories[index];
+                return Padding(
+                  padding: EdgeInsets.only(
+                    top: MediaQuery.of(context).padding.top + 15,
+                  ),
+                  child: _buildStoryContent(story),
+                );
+              },
             ),
-            // User Info at the top
+
+            // Progress indicators
             Positioned(
-              top: 20, // Adjust top position as needed
+              top: MediaQuery.of(context).padding.top + 10,
               left: 10,
-              right: 0,
-              child: InkWell(
-                onTap: () {
-                  context.pop(context);
-                  context.pushNamed(
-                    AppRoutes.profileChat,
-                    extra: {
-                      'receivedUser': widget.user,
-                      'chatId': widget.chatId,
-                    },
-                  );
-                },
-                child: Row(
-                  spacing: 10,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Avatar
-                    Row(
-                      spacing: 10,
-                      children: [
-                        CircleAvatar(
-                          radius: 20,
-                          backgroundColor: AppColors.green2,
-                          backgroundImage: widget.user.imageUrl != null &&
-                                  widget.user.imageUrl!.isNotEmpty
-                              ? NetworkImage(widget.user.imageUrl!)
-                              : null,
-                          child: (widget.user.imageUrl == null ||
-                                  widget.user.imageUrl!.isEmpty)
-                              ? Text(
-                                  widget.user.fullName != null &&
-                                          widget.user.fullName!.isNotEmpty
-                                      ? widget.user.fullName![0].toUpperCase()
-                                      : '?',
-                                  style: const TextStyle(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.white,
-                                  ),
-                                )
-                              : null,
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              widget.user.fullName ?? "No name",
-                              // Display full name
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
+              right: 10,
+              child: Row(
+                children: List.generate(
+                  widget.storyUser.stories.length,
+                      (index) => Expanded(
+                    child: Container(
+                      height: 3,
+                      margin: const EdgeInsets.symmetric(horizontal: 1),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.3),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                      child: index == currentStoryIndex
+                          ? AnimatedBuilder(
+                        animation: _progressAnimation,
+                        builder: (context, child) {
+                          return LinearProgressIndicator(
+                            value: !_isContentLoaded
+                                ? 0
+                                : _progressAnimation.value,
+                            backgroundColor: Colors.transparent,
+                            valueColor:
+                            const AlwaysStoppedAnimation<Color>(
+                              Colors.white,
                             ),
-                            Text(
-                              "bugun 19:01 da",
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors
-                                    .white70, // Lighter color for subtitle
-                              ),
-                            ),
-                          ],
+                          );
+                        },
+                      )
+                          : Container(
+                        decoration: BoxDecoration(
+                          color: index < currentStoryIndex
+                              ? Colors.white
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(2),
                         ),
-                      ],
+                      ),
                     ),
-                    PopupMenuButton<String>(
-                      icon: Icon(Icons.more_vert, color: Colors.white),
-                      color: Colors.white,
-                      onSelected: (value) {
-                        if (value == 'download') {
-                          downloadAndSaveMedia(context, widget.mediaUrls[2]);
-                        }
-                      },
-                      itemBuilder: (BuildContext context) =>
-                          <PopupMenuEntry<String>>[
-                        PopupMenuItem<String>(
-                          value: 'download',
-                          child: Row(
-                            children: [
-                              Icon(Icons.download, color: Colors.black),
-                              SizedBox(width: 8),
-                              Text('Download'),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
 
+            // User info overlay
             Positioned(
-              bottom: 20,
-              right: 20,
-              child: GestureDetector(
-                child: Row(
-                  children: [
-                    Icon(Icons.remove_red_eye, color: Colors.white),
-                    SizedBox(width: 4),
-                    Text(
-                      "713",
-                      style: TextStyle(color: Colors.white),
+              top: MediaQuery.of(context).padding.top + 30,
+              left: 10,
+              right: 10,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 22,
+                        backgroundColor: AppColors.green2,
+                        backgroundImage: widget.storyUser.imageUrl != null
+                            ? NetworkImage(widget.storyUser.imageUrl!)
+                            : null,
+                        child: widget.storyUser.imageUrl == null
+                            ? Text(
+                          widget.storyUser.fullName.isNotEmpty
+                              ? widget.storyUser.fullName[0].toUpperCase()
+                              : "?",
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        )
+                            : null,
+                      ),
+                      const SizedBox(width: 10),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.storyUser.fullName,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _getFormattedTime(),
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.8),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  PopupMenuButton<int>(
+                    icon: const Icon(Icons.more_vert, color: Colors.white),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                  ],
+                    color: Colors.white,
+                    onSelected: (value) {
+                      if (value == 1) {
+                        showComingSoonDialog(context);
+                      } else if (value == 2) {
+                        _deleteStory();
+                      }
+                    },
+                    itemBuilder: (context) => widget.isMe
+                        ? [
+                      PopupMenuItem(
+                        value: 1,
+                        child: Row(
+                          children: const [
+                            Icon(Icons.download, color: Colors.black54),
+                            SizedBox(width: 10),
+                            Text('Download'),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 2,
+                        child: Row(
+                          children: const [
+                            Icon(Icons.delete, color: Colors.redAccent),
+                            SizedBox(width: 10),
+                            Text('Delete',
+                                style:
+                                TextStyle(color: Colors.redAccent)),
+                          ],
+                        ),
+                      ),
+                    ]
+                        : [
+                      PopupMenuItem(
+                        value: 1,
+                        child: Row(
+                          children: const [
+                            Icon(Icons.download, color: Colors.black54),
+                            SizedBox(width: 10),
+                            Text('Download'),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+
+            // Viewers widget
+            Positioned(
+              bottom: 40,
+              right: 20,
+              child: _buildViewersWidget(),
+            ),
+
+            // Pause indicator
+            if (_isPaused)
+              const Center(
+                child: Icon(
+                  Icons.pause,
+                  color: Colors.white,
+                  size: 80,
                 ),
               ),
-            )
+
+            // Loading indicator - faqat content yuklanmagan vaqtda
+            if (!_isContentLoaded)
+              const Center(
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                ),
+              ),
           ],
         ),
       ),
     );
   }
-}
 
-Future<void> downloadAndSaveMedia(
-  BuildContext context,
-  String mediaUrl,
-) async {
-  // Validate URL first
-  if (mediaUrl.isEmpty || !Uri.parse(mediaUrl).isAbsolute) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Noto'g'ri media manzili")),
-    );
-    return;
+  Widget _buildStoryContent(StoryModel story) {
+    final isVideo = _isVideoFile(story.content);
+
+    if (isVideo) {
+      return _buildVideoContent(story);
+    } else {
+      return _buildImageContent(story);
+    }
   }
 
-  // Request permissions
-
-  // Create temporary file
-  final tempDir = await getTemporaryDirectory();
-  final filePath =
-      "${tempDir.path}/${DateTime.now().millisecondsSinceEpoch}${_getFileExtension(mediaUrl)}";
-
-  final dio = Dio();
-  final progressNotifier = ValueNotifier<double>(0);
-  late OverlayEntry progressOverlay;
-
-  // Show progress dialog
-  if (context.mounted) {
-    progressOverlay = OverlayEntry(
-      builder: (context) => AlertDialog(
-        title: const Text("Yuklanmoqda..."),
-        content: ValueListenableBuilder<double>(
-          valueListenable: progressNotifier,
-          builder: (context, value, _) => Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              LinearProgressIndicator(value: value),
-              const SizedBox(height: 10),
-              Text("${(value * 100).toStringAsFixed(0)}%"),
-            ],
-          ),
-        ),
+  Widget _buildImageContent(StoryModel story) {
+    return Container(
+      width: double.infinity,
+      height: double.infinity,
+      child: Image.network(
+        story.content,
+        fit: BoxFit.cover,
+        loadingBuilder: (context, child, loadingProgress) {
+          if (loadingProgress == null) {
+            // Image yuklangan
+            return child;
+          }
+          // Image hali yuklanmoqda, lekin biz markazda loading ko'rsatamiz
+          return Container(
+            width: double.infinity,
+            height: double.infinity,
+            color: Colors.black,
+          );
+        },
+        errorBuilder: (context, error, stackTrace) {
+          return const Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.error_outline,
+                  color: Colors.white,
+                  size: 50,
+                ),
+                SizedBox(height: 10),
+                Text(
+                  'Rasm yuklanmadi',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
-    Overlay.of(context).insert(progressOverlay);
   }
 
-  try {
-    // Download file
-    await dio.download(
-      mediaUrl,
-      filePath,
-      onReceiveProgress: (received, total) {
-        if (total != -1) {
-          progressNotifier.value = received / total;
-        }
-      },
-      deleteOnError: true,
-    );
-
-    // Verify file exists
-    final file = File(filePath);
-    if (!await file.exists()) {
-      throw Exception("Yuklab olingan fayl topilmadi");
-    }
-
-    // Save to gallery
-    final result = await ImageGallerySaverPlus.saveFile(filePath);
-
-    if (context.mounted) {
-      progressOverlay.remove();
-
-      if (result['isSuccess'] == true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Muvaffaqiyatli saqlandi!")),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Galereyaga saqlashda xatolik")),
-        );
-      }
-    }
-  } catch (e) {
-    if (context.mounted) {
-      progressOverlay.remove();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Xatolik: ${e.toString()}")),
+  Widget _buildVideoContent(StoryModel story) {
+    if (_videoController == null || !_isVideoInitialized) {
+      return Container(
+        width: double.infinity,
+        height: double.infinity,
+        color: Colors.black,
       );
     }
 
-    // Clean up failed download
-    try {
-      final file = File(filePath);
-      if (await file.exists()) {
-        await file.delete();
-      }
-    } catch (_) {}
-  } finally {
-    progressNotifier.dispose();
+    return SizedBox(
+      width: double.infinity,
+      height: double.infinity,
+      child: Center(
+        child: AspectRatio(
+          aspectRatio: _videoController!.value.aspectRatio,
+          child: VideoPlayer(_videoController!),
+        ),
+      ),
+    );
   }
-}
 
-String _getFileExtension(String url) {
-  try {
-    final uri = Uri.parse(url);
-    final path = uri.path;
-    final extension = path.substring(path.lastIndexOf('.'));
-    return extension.isNotEmpty ? extension : '.jpg';
-  } catch (_) {
-    return '.jpg';
+  @override
+  void dispose() {
+    _storyTimer?.cancel();
+    _progressAnimationController.dispose();
+    _videoController?.removeListener(_videoListener);
+    _videoController?.dispose();
+    _storyPageController.dispose();
+    super.dispose();
   }
 }

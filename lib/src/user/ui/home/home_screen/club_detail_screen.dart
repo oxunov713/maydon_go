@@ -7,6 +7,7 @@ import 'package:maydon_go/src/common/model/team_model.dart';
 import 'package:maydon_go/src/common/router/app_routes.dart';
 import 'package:maydon_go/src/common/style/app_colors.dart';
 import 'package:maydon_go/src/common/style/app_icons.dart';
+import 'package:maydon_go/src/common/tools/language_extension.dart';
 import 'package:maydon_go/src/common/tools/position_enum.dart';
 import 'package:maydon_go/src/user/bloc/auth_cubit/auth_cubit.dart';
 import 'package:maydon_go/src/user/bloc/my_club_cubit/my_club_cubit.dart';
@@ -33,7 +34,6 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.club.name),
@@ -41,10 +41,9 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
         actions: [
           BlocBuilder<TeamCubit, TeamState>(
             builder: (context, state) {
-              final profile = context.read<ProfileCubit>().state as ProfileLoaded;
+              final profile =
+                  context.read<ProfileCubit>().state as ProfileLoaded;
               final isAdmin = state.club.ownerId == profile.user.id;
-
-
 
               if (isAdmin) {
                 return IconButton(
@@ -73,8 +72,8 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
                               const Icon(Icons.logout,
                                   size: 48, color: AppColors.red),
                               const SizedBox(height: 16),
-                              const Text(
-                                'Klubdan chiqishni istaysizmi?',
+                              Text(
+                                context.lan.leaveClubQuestion,
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w600,
@@ -82,8 +81,8 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
                                 textAlign: TextAlign.center,
                               ),
                               const SizedBox(height: 12),
-                              const Text(
-                                'Bu amalni bekor qilib bo‘lmaydi.',
+                              Text(
+                                context.lan.leaveClubWarning,
                                 style:
                                     TextStyle(fontSize: 14, color: Colors.grey),
                                 textAlign: TextAlign.center,
@@ -108,7 +107,7 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
                                               color: Colors.grey),
                                         ),
                                       ),
-                                      child: const Text('Bekor qilish'),
+                                      child: Text(context.lan.cancel),
                                     ),
                                   ),
                                   const SizedBox(width: 12),
@@ -126,8 +125,8 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
                                               BorderRadius.circular(12),
                                         ),
                                       ),
-                                      child: const Text(
-                                        'Chiqish',
+                                      child: Text(
+                                        context.lan.leave,
                                         style: TextStyle(color: Colors.white),
                                       ),
                                     ),
@@ -451,7 +450,7 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 16),
                   child: Text(
-                    'Select player for ${position.fullName}',
+                    context.lan.selectPlayer(position.abbreviation),
                     style: TextStyle(
                       fontSize: isSmallScreen ? 18 : 20,
                       fontWeight: FontWeight.bold,
@@ -465,7 +464,7 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 24),
                         child: Text(
-                          'Error: ${state.error}',
+                          context.lan.errorText(state.error!),
                           style: const TextStyle(color: Colors.red),
                         ),
                       );
@@ -475,74 +474,74 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
                     }
 
                     return ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxHeight: size.height * 0.6,
-                        ),
-                        child: (state.availablePlayers.isNotEmpty)
-                            ? ListView.builder(
-                                shrinkWrap: true,
-                                itemCount: state.availablePlayers.length,
-                                itemBuilder: (context, index) {
-                                  final friend = state.availablePlayers[index];
-                                  return Card(
-                                    margin: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                      vertical: 4,
+                      constraints: BoxConstraints(
+                        maxHeight: size.height * 0.6,
+                      ),
+                      child: (state.availablePlayers.isNotEmpty)
+                          ? ListView.builder(
+                              shrinkWrap: true,
+                              itemCount: state.availablePlayers.length,
+                              itemBuilder: (context, index) {
+                                final friend = state.availablePlayers[index];
+                                return Card(
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 4,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  elevation: 0,
+                                  child: ListTile(
+                                    contentPadding: EdgeInsets.symmetric(
+                                      horizontal: isSmallScreen ? 12 : 16,
+                                      vertical: 8,
                                     ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                                    leading: CircleAvatar(
+                                      radius: isSmallScreen ? 22 : 28,
+                                      backgroundImage: friend.imageUrl != null
+                                          ? NetworkImage(friend.imageUrl!)
+                                          : null,
+                                      child: friend.imageUrl == null
+                                          ? const Icon(Icons.person)
+                                          : null,
                                     ),
-                                    elevation: 0,
-                                    child: ListTile(
-                                      contentPadding: EdgeInsets.symmetric(
-                                        horizontal: isSmallScreen ? 12 : 16,
-                                        vertical: 8,
-                                      ),
-                                      leading: CircleAvatar(
-                                        radius: isSmallScreen ? 22 : 28,
-                                        backgroundImage: friend.imageUrl != null
-                                            ? NetworkImage(friend.imageUrl!)
-                                            : null,
-                                        child: friend.imageUrl == null
-                                            ? const Icon(Icons.person)
-                                            : null,
-                                      ),
-                                      title: Text(
-                                        friend.fullName ?? 'No name',
-                                        style: TextStyle(
-                                          fontSize: isSmallScreen ? 16 : 18,
-                                        ),
-                                      ),
-                                      subtitle: Text(
-                                        position.abbreviation,
-                                        style: TextStyle(
-                                          fontSize: isSmallScreen ? 12 : 14,
-                                          color: AppColors.green,
-                                        ),
-                                      ),
-                                      trailing: const Icon(
-                                          Icons.arrow_forward_ios,
-                                          size: 16),
-                                      onTap: () {
-                                        cubit.addFriendToPosition(
-                                            position, friend);
-                                        context.pop();
-                                      },
-                                    ),
-                                  );
-                                },
-                              )
-                            : SizedBox(
-                                height: 60,
-                                child: Center(
-                                  child: Text(
-                                      "Jamoaga qo'shish uchun do'stlaringiz qolmadi",
+                                    title: Text(
+                                      friend.fullName ?? context.lan.noName,
                                       style: TextStyle(
-                                        fontSize: 16,
-                                        color: Colors.grey[600],
-                                      )),
-                                ),
-                              ));
+                                        fontSize: isSmallScreen ? 16 : 18,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      position.abbreviation,
+                                      style: TextStyle(
+                                        fontSize: isSmallScreen ? 12 : 14,
+                                        color: AppColors.green,
+                                      ),
+                                    ),
+                                    trailing: const Icon(
+                                        Icons.arrow_forward_ios,
+                                        size: 16),
+                                    onTap: () {
+                                      cubit.addFriendToPosition(
+                                          position, friend);
+                                      context.pop();
+                                    },
+                                  ),
+                                );
+                              },
+                            )
+                          : SizedBox(
+                              height: 60,
+                              child: Center(
+                                child: Text(context.lan.noFriendsLeft,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      color: Colors.grey[600],
+                                    )),
+                              ),
+                            ),
+                    );
                   },
                 ),
                 Padding(
@@ -558,8 +557,8 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       onPressed: () => context.pop(),
-                      child: const Text(
-                        'Close',
+                      child: Text(
+                        context.lan.close,
                         style: TextStyle(color: Colors.white),
                       ),
                     ),

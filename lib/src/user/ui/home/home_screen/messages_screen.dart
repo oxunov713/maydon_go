@@ -76,35 +76,7 @@ class _MessagesScreenState extends State<MessagesScreen>
           _buildClubsTab(),
         ],
       ),
-      floatingActionButton: _tabController.index == 0
-          ? FloatingActionButton(
-              backgroundColor: AppColors.blue,
-              shape: CircleBorder(),
-              onPressed: () {
-                final state = context.read<MyClubCubit>().state;
-                if (state is MyClubLoaded) {
-                  final isPremium = state.user.subscriptionModel?.name == "Go+";
-                  final maxLength = isPremium
-                      ? GoPlusSubscriptionFeatures.friendsLength
-                      : GoSubscriptionFeatures.friendsLength;
-                  if (state.connections.length >= maxLength) {
-                    showBuyPremiumBottomSheet(context);
-                  } else {
-                    showSearch(
-                      context: context,
-                      delegate: UserSearchDelegate(
-                        context.read<MyClubCubit>(),
-                      ),
-                    );
-                  }
-                }
-              },
-              child: Icon(
-                Icons.edit,
-                color: AppColors.white,
-              ),
-            )
-          : null,
+
     );
   }
 
@@ -466,13 +438,17 @@ class UserSearchDelegate extends SearchDelegate<String> {
             return const Center(child: Text("No results found"));
           }
 
+          // Ajratib olish
           final connectedUsers = results
               .where((user) => myClubCubit.isConnected(user.id!))
               .toList();
+
           final notConnectedUsers = results
               .where((user) => !myClubCubit.isConnected(user.id!))
+              .take(10) // ❗ faqat 10 tasini olish
               .toList();
 
+          // Avval connected, keyin notConnected
           final sortedUsers = [...connectedUsers, ...notConnectedUsers];
 
           return ListView.builder(
@@ -484,22 +460,20 @@ class UserSearchDelegate extends SearchDelegate<String> {
               return ListTile(
                 leading: CircleAvatar(
                   backgroundColor: AppColors.green2,
-
                   backgroundImage:
-                      user.imageUrl != null && user.imageUrl!.isNotEmpty
-                          ? NetworkImage(user.imageUrl!)
-                          : null,
-
+                  user.imageUrl != null && user.imageUrl!.isNotEmpty
+                      ? NetworkImage(user.imageUrl!)
+                      : null,
                   child: user.imageUrl == null || user.imageUrl!.isEmpty
                       ? Text(
-                          (user.fullName ?? "U").substring(0, 1).toUpperCase(),
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        )
-                      : null, // Rasm bor bo‘lsa, `child` ko‘rinmasligi kerak
+                    (user.fullName ?? "U").substring(0, 1).toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  )
+                      : null,
                 ),
                 title: Text(user.fullName ?? "No Name"),
                 subtitle: Text(user.phoneNumber ?? ""),
@@ -514,8 +488,8 @@ class UserSearchDelegate extends SearchDelegate<String> {
                     final maxAllowed = subName == "Go+"
                         ? GoPlusSubscriptionFeatures.friendsLength
                         : subName == "Go"
-                            ? GoSubscriptionFeatures.friendsLength
-                            : 1;
+                        ? GoSubscriptionFeatures.friendsLength
+                        : 1;
                     final currentConnections = state.connections.length;
 
                     if (!isConnected && currentConnections >= maxAllowed) {
@@ -531,11 +505,12 @@ class UserSearchDelegate extends SearchDelegate<String> {
         }
         return const Center(
             child: CircularProgressIndicator(
-          color: AppColors.green,
-        ));
+              color: AppColors.green,
+            ));
       },
     );
   }
+
 
   @override
   void dispose() {

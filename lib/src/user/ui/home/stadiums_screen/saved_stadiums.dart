@@ -28,36 +28,38 @@ class _SavedStadiumsState extends State<SavedStadiums> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.white2,
-      appBar: AppBar(
-        title: Text(context.lan.saved),
-        automaticallyImplyLeading: false,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.more_vert),
-            onPressed: () => _showSavedStadiumsBottomSheet(context),
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        color: AppColors.green,
-        onRefresh: () => context.read<SavedStadiumsCubit>().loadSavedStadiums(),
-        child: BlocBuilder<SavedStadiumsCubit, SavedStadiumsState>(
-          builder: (context, state) {
-            return switch (state) {
-              SavedStadiumsLoading() => const Center(
-                  child: CircularProgressIndicator(color: AppColors.green)),
-              SavedStadiumsLoaded(:final savedStadiums) => savedStadiums.isEmpty
-                  ? const Center(child: Text("Saqlangan stadionlar yo'q"))
-                  : _buildStadiumList(context, savedStadiums),
-              SavedStadiumsError(:final message) =>
-                Center(child: Text(message)),
-              _ => const Center(child: Text("Saqlangan stadionlar yo'q")),
-            };
-          },
+        backgroundColor: AppColors.white2,
+        appBar: AppBar(
+          title: Text(context.lan.saved),
+          automaticallyImplyLeading: false,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.more_vert),
+              onPressed: () => _showSavedStadiumsBottomSheet(context),
+            ),
+          ],
         ),
-      ),
-    );
+        body: RefreshIndicator(
+          color: AppColors.green,
+          onRefresh: () async {
+            await context.read<SavedStadiumsCubit>().loadSavedStadiums();
+          },
+          child: BlocBuilder<SavedStadiumsCubit, SavedStadiumsState>(
+            builder: (context, state) {
+              return switch (state) {
+                SavedStadiumsLoading() => const Center(
+                    child: CircularProgressIndicator(color: AppColors.green)),
+                SavedStadiumsLoaded(:final savedStadiums) =>
+                  savedStadiums.isEmpty
+                      ? const Center(child: Text("Saqlangan stadionlar yo'q"))
+                      : _buildStadiumList(context, savedStadiums),
+                SavedStadiumsError(:final message) =>
+                  Center(child: Text(message)),
+                _ => const Center(child: Text("Saqlangan stadionlar yo'q")),
+              };
+            },
+          ),
+        ));
   }
 
   Widget _buildStadiumList(BuildContext context, List<StadiumDetail> stadiums) {
@@ -106,7 +108,6 @@ class _StadiumTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: ListTile(
         onTap: onTap,
-
         leading: SvgPicture.asset(
           AppIcons.stadionsIcon,
           color: AppColors.green,
