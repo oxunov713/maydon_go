@@ -144,6 +144,7 @@ class _SingleStoryViewState extends State<SingleStoryView>
   bool _isPaused = false;
   Duration _storyDuration = const Duration(seconds: 5);
   bool _isContentLoaded = false;
+  bool _isLoading = false; // Alohida loading state
 
   @override
   void initState() {
@@ -184,6 +185,7 @@ class _SingleStoryViewState extends State<SingleStoryView>
     _isVideoInitialized = false;
     _isPaused = false;
     _isContentLoaded = false;
+    _isLoading = false;
     currentStoryIndex = 0;
   }
 
@@ -193,42 +195,88 @@ class _SingleStoryViewState extends State<SingleStoryView>
       return;
     }
 
-    final story = widget.storyUser.stories[currentStoryIndex];
-    final isVideo = _isVideoFile(story.content);
-
     setState(() {
+      _isLoading = true;
       _isContentLoaded = false;
     });
 
-    if (isVideo) {
-      _videoController?.removeListener(_videoListener);
-      _videoController?.dispose();
-      _videoController = VideoPlayerController.network(story.content);
+    // Progress animationni to'xtatamiz content yuklanguncha
+    _storyTimer?.cancel();
+    _progressAnimationController.reset();
 
-      try {
-        await _videoController!.initialize();
-        if (mounted) {
-          _videoController!.addListener(_videoListener);
-          setState(() {
-            _isVideoInitialized = true;
-            _isContentLoaded = true;
-          });
-          _startStory();
-        }
-      } catch (e) {
-        if (mounted) {
-          setState(() {
-            _isVideoInitialized = false;
-            _isContentLoaded = true;
-          });
-          _startStory();
-        }
-      }
+    final story = widget.storyUser.stories[currentStoryIndex];
+    final isVideo = _isVideoFile(story.content);
+
+    if (isVideo) {
+      await _loadVideo(story);
     } else {
-      // For images, we'll consider them loaded immediately
-      // The actual loading will be handled by Image.network widget
+      await _loadImage(story);
+    }
+  }
+
+  Future<void> _loadVideo(StoryModel story) async {
+    _videoController?.removeListener(_videoListener);
+    _videoController?.dispose();
+    _videoController = VideoPlayerController.network(story.content);
+
+    try {
+      await _videoController!.initialize();
+      if (mounted) {
+        _videoController!.addListener(_videoListener);
+        setState(() {
+          _isVideoInitialized = true;
+          _isContentLoaded = true;
+          _isLoading = false;
+        });
+        _startStory();
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isVideoInitialized = false;
+          _isContentLoaded = true;
+          _isLoading = false;
+        });
+        _startStory();
+      }
+    }
+  }
+
+  Future<void> _loadImage(StoryModel story) async {
+    // Rasm uchun preload qilamiz
+    final imageProvider = NetworkImage(story.content);
+    final completer = Completer<void>();
+
+    final imageStream = imageProvider.resolve(const ImageConfiguration());
+    late ImageStreamListener listener;
+
+    listener = ImageStreamListener(
+          (info, synchronousCall) {
+        if (!completer.isCompleted) {
+          completer.complete();
+        }
+        imageStream.removeListener(listener);
+      },
+      onError: (exception, stackTrace) {
+        if (!completer.isCompleted) {
+          completer.complete();
+        }
+        imageStream.removeListener(listener);
+      },
+    );
+
+    imageStream.addListener(listener);
+
+    try {
+      await completer.future;
+    } catch (e) {
+      // Error bo'lsa ham davom etamiz
+    }
+
+    if (mounted) {
       setState(() {
         _isContentLoaded = true;
+        _isLoading = false;
       });
       _startStory();
     }
@@ -243,7 +291,7 @@ class _SingleStoryViewState extends State<SingleStoryView>
   }
 
   void _startStory() {
-    if (!_isContentLoaded || widget.storyUser.stories.isEmpty) return;
+    if (!_isContentLoaded || widget.storyUser.stories.isEmpty || _isLoading) return;
 
     final story = widget.storyUser.stories[currentStoryIndex];
     final isVideo = _isVideoFile(story.content);
@@ -274,6 +322,7 @@ class _SingleStoryViewState extends State<SingleStoryView>
         _isPaused = false;
         _isVideoInitialized = false;
         _isContentLoaded = false;
+        _isLoading = false;
       });
       _storyPageController.nextPage(
         duration: const Duration(milliseconds: 200),
@@ -296,6 +345,7 @@ class _SingleStoryViewState extends State<SingleStoryView>
         _isPaused = false;
         _isVideoInitialized = false;
         _isContentLoaded = false;
+        _isLoading = false;
       });
       _storyPageController.previousPage(
         duration: const Duration(milliseconds: 200),
@@ -308,7 +358,7 @@ class _SingleStoryViewState extends State<SingleStoryView>
   }
 
   void _pauseStory() {
-    if (!_isPaused && _isContentLoaded) {
+    if (!_isPaused && _isContentLoaded && !_isLoading) {
       _storyTimer?.cancel();
       _progressAnimationController.stop();
       _videoController?.pause();
@@ -319,7 +369,7 @@ class _SingleStoryViewState extends State<SingleStoryView>
   }
 
   void _resumeStory() {
-    if (_isPaused && _isContentLoaded) {
+    if (_isPaused && _isContentLoaded && !_isLoading) {
       _progressAnimationController.forward();
       final remainingTime = Duration(
           milliseconds: (_storyDuration.inMilliseconds *
@@ -527,7 +577,8 @@ class _SingleStoryViewState extends State<SingleStoryView>
 
     return GestureDetector(
       onTapDown: (details) {
-        if (!_isContentLoaded) return;
+        // Loading paytida tap ishlamasligi uchun
+        if (_isLoading || !_isContentLoaded) return;
 
         final screenWidth = MediaQuery.of(context).size.width;
         final tapPosition = details.globalPosition.dx;
@@ -592,9 +643,8 @@ class _SingleStoryViewState extends State<SingleStoryView>
                         animation: _progressAnimation,
                         builder: (context, child) {
                           return LinearProgressIndicator(
-                            value: !_isContentLoaded
-                                ? 0
-                                : _progressAnimation.value,
+                            // Loading paytida progress 0 bo'ladi
+                            value: _isLoading ? 0 : _progressAnimation.value,
                             backgroundColor: Colors.transparent,
                             valueColor:
                             const AlwaysStoppedAnimation<Color>(
@@ -733,7 +783,7 @@ class _SingleStoryViewState extends State<SingleStoryView>
             ),
 
             // Pause indicator
-            if (_isPaused)
+            if (_isPaused && !_isLoading)
               const Center(
                 child: Icon(
                   Icons.pause,
@@ -742,8 +792,8 @@ class _SingleStoryViewState extends State<SingleStoryView>
                 ),
               ),
 
-            // Loading indicator - faqat content yuklanmagan vaqtda
-            if (!_isContentLoaded)
+            // Loading indicator - faqat bir joyda ko'rsatiladi
+            if (_isLoading)
               const Center(
                 child: CircularProgressIndicator(
                   color: Colors.white,
@@ -777,7 +827,7 @@ class _SingleStoryViewState extends State<SingleStoryView>
             // Image yuklangan
             return child;
           }
-          // Image hali yuklanmoqda, lekin biz markazda loading ko'rsatamiz
+          // Image yuklanmoqda, lekin biz loading markazda ko'rsatamiz
           return Container(
             width: double.infinity,
             height: double.infinity,

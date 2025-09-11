@@ -484,14 +484,15 @@ class _AllStadiumsScreenState extends State<AllStadiumsScreen> {
         SizedBox(
           height: deviceHeight * 0.04,
           child: todaySlots.isNotEmpty
-              ? _buildSlotListView(todaySlots, deviceHeight)
+              ? _buildSlotListView(todaySlots, deviceHeight,deviceWidth)
               : _buildNoSlotsMessage(deviceWidth, lan),
         ),
       ],
     );
   }
 
-  Widget _buildSlotListView(List<TimeSlot> todaySlots, double deviceHeight) {
+  Widget _buildSlotListView(
+      List<TimeSlot> todaySlots, double deviceHeight, double deviceWidth) {
     return ListView.separated(
       shrinkWrap: true,
       itemCount: todaySlots.length,
@@ -504,8 +505,11 @@ class _AllStadiumsScreenState extends State<AllStadiumsScreen> {
         final startTimeString = timeFormat.format(slot.startTime!);
         final endTimeString = timeFormat.format(slot.endTime!);
 
+        // Responsive fontSize (width + height hisobga olinadi)
+        double fontSize = (deviceWidth * 0.035).clamp(10, 16);
+
         return Container(
-          width: 120,
+          width: deviceWidth * 0.3, // ekran kengligiga qarab container moslashadi
           decoration: const BoxDecoration(
             borderRadius: BorderRadius.all(Radius.circular(20)),
             color: AppColors.green40,
@@ -513,10 +517,12 @@ class _AllStadiumsScreenState extends State<AllStadiumsScreen> {
           child: Center(
             child: Text(
               "$startTimeString - $endTimeString",
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis, // satr bo‘linib ketmasligi uchun
               style: TextStyle(
                 color: AppColors.green,
                 fontWeight: FontWeight.w700,
-                fontSize: deviceHeight * 0.015,
+                fontSize: fontSize,
               ),
             ),
           ),
@@ -524,6 +530,7 @@ class _AllStadiumsScreenState extends State<AllStadiumsScreen> {
       },
     );
   }
+
 
   Widget _buildNoSlotsMessage(double deviceWidth, lan) {
     return Container(
