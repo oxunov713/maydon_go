@@ -1,7 +1,9 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:dio/dio.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as path;
 
 class ApiImageService {
   final Dio dio;
@@ -12,10 +14,19 @@ class ApiImageService {
     try {
       FormData formData = FormData();
 
-      for (int i = 0; i < images.length; i++) {
+      final random = Random();
+
+      for (var image in images) {
+        // Fayl extension (masalan .jpg yoki .png)
+        final ext = path.extension(image.path);
+
+        // Unikal nom: stadiumId + vaqt + random
+        final uniqueName =
+            'stadium_${stadiumId}_${DateTime.now().millisecondsSinceEpoch}_${random.nextInt(100000)}$ext';
+
         formData.files.add(MapEntry(
-          'files', // Serverda rasmlar qabul qilinadigan maydon nomi
-          await MultipartFile.fromFile(images[i].path, filename: 'image$i.jpg'),
+          'files',
+          await MultipartFile.fromFile(image.path, filename: uniqueName),
         ));
       }
 
