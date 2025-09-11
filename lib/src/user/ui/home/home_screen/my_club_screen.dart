@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../../../common/model/story_model.dart';
 import '../../../../common/tools/language_extension.dart';
@@ -52,6 +53,291 @@ class _MyClubScreenState extends State<MyClubScreen> {
         ScrollDirection.forward) {
       fabCubit.show();
     }
+  }
+
+// Permission dialog methodlari
+  void _showPermissionDeniedDialog(
+      BuildContext context, String permissionType) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Row(
+            children: [
+              Icon(
+                Icons.block,
+                color: Colors.red,
+                size: 24,
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                'Permission Denied',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'To add photos and videos to your story, this app needs access to your gallery.',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[700],
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Please enable gallery access in Settings:',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.grey[800],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '1. Go to Settings\n2. Find this app\n3. Enable Photos permission',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Colors.grey[600],
+                  height: 1.3,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text(
+                'Cancel',
+                style: TextStyle(
+                  color: Colors.grey[600],
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                openAppSettings(); // Settings ochish
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.green,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                elevation: 0,
+              ),
+              child: const Text(
+                'Open Settings',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showPermissionRequiredDialog(
+      BuildContext context, String permissionType) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Row(
+            children: [
+              Icon(
+                Icons.photo_library,
+                color: AppColors.green,
+                size: 24,
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                'Gallery Access',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'This app needs access to your gallery to let you share photos and videos in your story.',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[700],
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.green.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: AppColors.green.withOpacity(0.3),
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.security,
+                      color: AppColors.green,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Your privacy is protected. We only access photos you choose to share.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.green.withOpacity(0.8),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text(
+                'Not Now',
+                style: TextStyle(
+                  color: Colors.grey[600],
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                Navigator.of(context).pop();
+                // Permission qayta so'rash
+                final permission = await Permission.photos.request();
+                if (permission.isGranted || permission.isLimited) {
+                  // Permission berildi, qayta urinish
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: const Text(
+                          'Gallery access granted! You can now add photos and videos.'),
+                      backgroundColor: AppColors.green,
+                      behavior: SnackBarBehavior.floating,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  );
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.green,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                elevation: 0,
+              ),
+              child: const Text(
+                'Allow Access',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showErrorDialog(BuildContext context, String message) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Row(
+            children: [
+              Icon(
+                Icons.error_outline,
+                color: Colors.orange,
+                size: 24,
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                'Error',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            message,
+            style: TextStyle(
+              fontSize: 14,
+              color: Colors.grey[700],
+              height: 1.4,
+            ),
+          ),
+          actions: [
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.green,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                elevation: 0,
+              ),
+              child: const Text(
+                'OK',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -215,30 +501,76 @@ class _MyClubScreenState extends State<MyClubScreen> {
                                                           title: const Text(
                                                               'Pick Image from Gallery'),
                                                           onTap: () async {
-                                                            final XFile? image =
-                                                                await picker.pickImage(
-                                                                    source: ImageSource
-                                                                        .gallery);
-                                                            if (image != null &&
-                                                                context
-                                                                    .mounted) {
-                                                              context
-                                                                  .read<
-                                                                      StoryCubit>()
-                                                                  .setFile(
+                                                            try {
+                                                              // Permission tekshirish va so'rash
+                                                              PermissionStatus
+                                                                  permission =
+                                                                  await Permission
+                                                                      .photos
+                                                                      .status;
+
+                                                              if (permission
+                                                                      .isDenied ||
+                                                                  permission
+                                                                      .isLimited) {
+                                                                permission =
+                                                                    await Permission
+                                                                        .photos
+                                                                        .request();
+                                                              }
+
+                                                              if (permission
+                                                                      .isGranted ||
+                                                                  permission
+                                                                      .isLimited) {
+                                                                final XFile?
+                                                                    image =
+                                                                    await picker
+                                                                        .pickImage(
+                                                                            source:
+                                                                                ImageSource.gallery);
+
+                                                                if (image !=
+                                                                        null &&
+                                                                    context
+                                                                        .mounted) {
+                                                                  context.read<StoryCubit>().setFile(
                                                                       File(image
                                                                           .path),
                                                                       isVideo:
                                                                           false);
+                                                                  Navigator.pop(
+                                                                      sheetContext);
+                                                                  Navigator
+                                                                      .push(
+                                                                    context,
+                                                                    MaterialPageRoute(
+                                                                      builder:
+                                                                          (_) =>
+                                                                              const StoryPreviewScreen(),
+                                                                    ),
+                                                                  );
+                                                                }
+                                                              } else if (permission
+                                                                  .isPermanentlyDenied) {
+                                                                Navigator.pop(
+                                                                    sheetContext);
+                                                                _showPermissionDeniedDialog(
+                                                                    context,
+                                                                    'photos');
+                                                              } else {
+                                                                Navigator.pop(
+                                                                    sheetContext);
+                                                                _showPermissionRequiredDialog(
+                                                                    context,
+                                                                    'photos');
+                                                              }
+                                                            } catch (e) {
                                                               Navigator.pop(
                                                                   sheetContext);
-                                                              Navigator.push(
-                                                                context,
-                                                                MaterialPageRoute(
-                                                                  builder: (_) =>
-                                                                      const StoryPreviewScreen(),
-                                                                ),
-                                                              );
+                                                              _showErrorDialog(
+                                                                  context,
+                                                                  'Failed to pick image: $e');
                                                             }
                                                           },
                                                         ),
@@ -250,30 +582,76 @@ class _MyClubScreenState extends State<MyClubScreen> {
                                                           title: const Text(
                                                               'Pick Video from Gallery'),
                                                           onTap: () async {
-                                                            final XFile? video =
-                                                                await picker.pickVideo(
-                                                                    source: ImageSource
-                                                                        .gallery);
-                                                            if (video != null &&
-                                                                context
-                                                                    .mounted) {
-                                                              context
-                                                                  .read<
-                                                                      StoryCubit>()
-                                                                  .setFile(
+                                                            try {
+                                                              // Permission tekshirish va so'rash
+                                                              PermissionStatus
+                                                                  permission =
+                                                                  await Permission
+                                                                      .photos
+                                                                      .status;
+
+                                                              if (permission
+                                                                      .isDenied ||
+                                                                  permission
+                                                                      .isLimited) {
+                                                                permission =
+                                                                    await Permission
+                                                                        .photos
+                                                                        .request();
+                                                              }
+
+                                                              if (permission
+                                                                      .isGranted ||
+                                                                  permission
+                                                                      .isLimited) {
+                                                                final XFile?
+                                                                    video =
+                                                                    await picker
+                                                                        .pickVideo(
+                                                                            source:
+                                                                                ImageSource.gallery);
+
+                                                                if (video !=
+                                                                        null &&
+                                                                    context
+                                                                        .mounted) {
+                                                                  context.read<StoryCubit>().setFile(
                                                                       File(video
                                                                           .path),
                                                                       isVideo:
                                                                           true);
+                                                                  Navigator.pop(
+                                                                      sheetContext);
+                                                                  Navigator
+                                                                      .push(
+                                                                    context,
+                                                                    MaterialPageRoute(
+                                                                      builder:
+                                                                          (_) =>
+                                                                              const StoryPreviewScreen(),
+                                                                    ),
+                                                                  );
+                                                                }
+                                                              } else if (permission
+                                                                  .isPermanentlyDenied) {
+                                                                Navigator.pop(
+                                                                    sheetContext);
+                                                                _showPermissionDeniedDialog(
+                                                                    context,
+                                                                    'photos');
+                                                              } else {
+                                                                Navigator.pop(
+                                                                    sheetContext);
+                                                                _showPermissionRequiredDialog(
+                                                                    context,
+                                                                    'photos');
+                                                              }
+                                                            } catch (e) {
                                                               Navigator.pop(
                                                                   sheetContext);
-                                                              Navigator.push(
-                                                                context,
-                                                                MaterialPageRoute(
-                                                                  builder: (_) =>
-                                                                      const StoryPreviewScreen(),
-                                                                ),
-                                                              );
+                                                              _showErrorDialog(
+                                                                  context,
+                                                                  'Failed to pick video: $e');
                                                             }
                                                           },
                                                         ),
@@ -400,7 +778,7 @@ class _MyClubScreenState extends State<MyClubScreen> {
                                         child: Column(
                                           mainAxisAlignment:
                                               MainAxisAlignment.center,
-                                          children:  [
+                                          children: [
                                             Icon(Icons.add,
                                                 size: 40, color: Colors.grey),
                                             SizedBox(height: 12),
