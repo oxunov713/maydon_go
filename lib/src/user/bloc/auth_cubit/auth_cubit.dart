@@ -1,12 +1,8 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
 import 'package:maydon_go/src/common/service/api/api_client.dart';
 import 'package:maydon_go/src/common/service/shared_preference_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../../../common/router/app_routes.dart';
 import '../../../common/service/api/auth_service.dart';
 import 'auth_state.dart';
 
@@ -32,7 +28,7 @@ class AuthCubit extends Cubit<AuthState> {
     return selectedRole != UserRole.none;
   }
 
-  // 📌 2️⃣ PASSWORD TOGGLE (Parolni ko‘rsatish yoki yashirish)
+  // 📌 2️⃣ PASSWORD TOGGLE (Parolni ko'rsatish yoki yashirish)
   bool obscurePassword = true;
   bool obscureConfirmPassword = true;
   bool obscureLoginPassword = true;
@@ -49,7 +45,7 @@ class AuthCubit extends Cubit<AuthState> {
     ));
   }
 
-  // 📌 3️⃣ SIGN UP (Ro‘yxatdan o‘tish)
+  // 📌 3️⃣ SIGN UP (Ro'yxatdan o'tish)
   bool isLoadingSignUp = false;
 
   Future<void> signUp({
@@ -68,13 +64,70 @@ class AuthCubit extends Cubit<AuthState> {
         role: _chosenRole(),
       );
 
-      if (response is Map && response.containsKey('token')) {
-        emit(AuthSignUpSuccess());
-      } else {
-        emit(AuthError(response['message'] ?? 'Unknown error occurred.'));
+      Logger().d('SignUp Response: $response');
+      Logger().d('Response Type: ${response.runtimeType}');
+
+      // Response null check
+      if (response == null) {
+        emit(AuthError('Server response is empty'));
+        return;
       }
-    } catch (e) {
-      emit(AuthError('Error: $e'));
+
+      // Response type check va parsing
+      Map<String, dynamic> responseData;
+      if (response is Map<String, dynamic>) {
+        responseData = response;
+      } else if (response is Map) {
+        responseData = Map<String, dynamic>.from(response);
+      } else {
+        Logger().e('Unexpected response type: ${response.runtimeType}');
+        emit(AuthError('Invalid server response format'));
+        return;
+      }
+
+      // Token check
+      if (responseData.containsKey('token') &&
+          responseData['token'] != null &&
+          responseData['token'].toString().isNotEmpty) {
+
+        Logger().d('SignUp successful with token: ${responseData['token']}');
+        emit(AuthSignUpSuccess());
+
+      } else {
+        // Error message parsing
+        String errorMessage = 'Registration failed';
+
+        if (responseData.containsKey('message') && responseData['message'] != null) {
+          errorMessage = responseData['message'].toString();
+        } else if (responseData.containsKey('error') && responseData['error'] != null) {
+          errorMessage = responseData['error'].toString();
+        }
+
+        Logger().e('SignUp failed: $errorMessage');
+        emit(AuthError(errorMessage));
+      }
+
+    } catch (e, stackTrace) {
+      Logger().e('SignUp Exception: $e');
+      Logger().e('Stack Trace: $stackTrace');
+
+      String errorMessage = 'Registration failed. Please try again.';
+
+      // Specific error handling
+      if (e.toString().contains('SocketException') ||
+          e.toString().contains('TimeoutException')) {
+        errorMessage = 'Connection failed. Check your internet connection.';
+      } else if (e.toString().contains('FormatException')) {
+        errorMessage = 'Invalid server response format.';
+      } else if (e.toString().contains('400')) {
+        errorMessage = 'Invalid registration data. Please check your information.';
+      } else if (e.toString().contains('409')) {
+        errorMessage = 'Phone number already exists. Please use a different number.';
+      } else if (e.toString().contains('500')) {
+        errorMessage = 'Server error. Please try again later.';
+      }
+
+      emit(AuthError(errorMessage));
     } finally {
       isLoadingSignUp = false;
     }
@@ -96,21 +149,96 @@ class AuthCubit extends Cubit<AuthState> {
         password: password,
       );
 
-      if (response is Map && response.containsKey('token')) {
-        if ((response['user']['role'] == "OWNER")) {
-          selectedRole = UserRole.owner;
-          onRoleSelect(UserRole.owner);
-        } else {
-          selectedRole = UserRole.user;
-          onRoleSelect(UserRole.user);
-        }
-        Logger().e(selectedRole);
-        emit(AuthLoginSuccess());
-      } else {
-        emit(AuthError(response['message'] ?? 'Unknown error occurred.'));
+      Logger().d('Login Response: $response');
+      Logger().d('Response Type: ${response.runtimeType}');
+
+      // Response null check
+      if (response == null) {
+        emit(AuthError('Server response is empty'));
+        return;
       }
-    } catch (e) {
-      emit(AuthError('Error: $e'));
+
+      // Response type check va parsing
+      Map<String, dynamic> responseData;
+      if (response is Map<String, dynamic>) {
+        responseData = response;
+      } else if (response is Map) {
+        responseData = Map<String, dynamic>.from(response);
+      } else {
+        Logger().e('Unexpected response type: ${response.runtimeType}');
+        emit(AuthError('Invalid server response format'));
+        return;
+      }
+
+      // Token va user check
+      if (responseData.containsKey('token') &&
+          responseData['token'] != null &&
+          responseData['token'].toString().isNotEmpty &&
+          responseData.containsKey('user') &&
+          responseData['user'] != null) {
+
+        final userData = responseData['user'];
+        Logger().d('User data: $userData');
+
+        // Role parsing
+        if (userData is Map && userData.containsKey('role')) {
+          final userRole = userData['role'].toString();
+
+          if (userRole == "OWNER") {
+            selectedRole = UserRole.owner;
+            onRoleSelect(UserRole.owner);
+          } else if (userRole == "CLIENT") {
+            selectedRole = UserRole.user;
+            onRoleSelect(UserRole.user);
+          } else {
+            Logger().w('Unknown user role: $userRole');
+            selectedRole = UserRole.user; // Default role
+            onRoleSelect(UserRole.user);
+          }
+
+          Logger().d('Selected Role: $selectedRole');
+          emit(AuthLoginSuccess());
+
+        } else {
+          Logger().e('User role not found in response');
+          emit(AuthError('User role information is missing'));
+        }
+
+      } else {
+        // Error message parsing
+        String errorMessage = 'Login failed';
+
+        if (responseData.containsKey('message') && responseData['message'] != null) {
+          errorMessage = responseData['message'].toString();
+        } else if (responseData.containsKey('error') && responseData['error'] != null) {
+          errorMessage = responseData['error'].toString();
+        }
+
+        Logger().e('Login failed: $errorMessage');
+        emit(AuthError(errorMessage));
+      }
+
+    } catch (e, stackTrace) {
+      Logger().e('Login Exception: $e');
+      Logger().e('Stack Trace: $stackTrace');
+
+      String errorMessage = 'Login failed. Please try again.';
+
+      // Specific error handling
+      if (e.toString().contains('SocketException') ||
+          e.toString().contains('TimeoutException')) {
+        errorMessage = 'Connection failed. Check your internet connection.';
+      } else if (e.toString().contains('FormatException')) {
+        errorMessage = 'Invalid server response format.';
+      } else if (e.toString().contains('401')) {
+        errorMessage = 'Incorrect phone number or password.';
+      } else if (e.toString().contains('404')) {
+        errorMessage = 'User not found. Please register first.';
+      } else if (e.toString().contains('500')) {
+        errorMessage = 'Server error. Please try again later.';
+      }
+
+      emit(AuthError(errorMessage));
     } finally {
       isLoadingLogIn = false;
     }
